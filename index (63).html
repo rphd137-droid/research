@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StatLab – Research Statistics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE: a laboratory instrument for doctoral research — exact, calm, trustworthy; output reads like printed statistics.
+   IDEA: an engineering datasheet: cobalt title strip, dense exact panels, APA-ruled tables.
+   PICTURE: the working tool — data grid, analysis dialog, output sheets, and the thesis chapter on paper.
+   COLOUR and TYPE: cobalt #1240e0, white, near-black, pale #eef2ff zones; night #0a0d18. Space Grotesk 600 + Inter; report in Times.
+   LAYOUT: strip with tabs; one working surface per tab; analyse = procedure list | dialog with output below; report = settings | paper. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e8ecff);--soft:light-dark(#4a5368,#a9b3d6);--zone:light-dark(#eef2ff,#131a33);--line:light-dark(#d5dcf0,#27305a);--co:#1240e0;--co2:light-dark(#1240e0,#7d98ff);--warn:light-dark(#a33a00,#ffb07a);--ok:light-dark(#0b7a55,#5fe0ae)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Space Grotesk',Inter,Arial,sans-serif;font-weight:600;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+.strip{background:var(--co);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px max(3vw,14px)}
+.brand{display:flex;align-items:baseline;gap:10px;margin-right:auto}
+.brand h1{font-size:26px}.brand span{font-size:13px;opacity:.85}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav button,.pbtn{background:transparent;border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:6px;padding:7px 13px;min-height:40px;cursor:pointer;font-weight:500;font-size:14px;display:inline-flex;align-items:center}
+nav button[aria-selected=true]{background:#fff;color:#1240e0;border-color:#fff}
+nav button b{font-weight:600;margin-left:6px;opacity:.8;font-size:12px}
+.proj{display:flex;gap:4px;align-items:center}
+main{padding:18px max(3vw,14px) 48px;max-width:1440px;margin:0 auto}
+section.tab{display:none}section.tab.on{display:block}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.btn{background:var(--zone);border:1px solid var(--line);border-radius:6px;padding:8px 14px;min-height:40px;cursor:pointer;font-weight:500;display:inline-flex;align-items:center}
+.btn:hover{border-color:var(--co2)}.btn.pri{background:var(--co);border-color:var(--co);color:#fff}.btn.sm{min-height:32px;padding:4px 10px;font-size:13px}.btn:disabled{opacity:.6;cursor:wait}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,nav button:focus-visible,.pbtn:focus-visible{outline:3px solid #ff7a1a;outline-offset:1px}
+.hint{color:var(--soft);font-size:13px}
+.msg{font-size:14px;min-height:1.4em}.msg.err{color:var(--warn)}.msg.good{color:var(--ok)}
+.strip .msg{color:#fff;font-size:13px}
+.scroll{overflow:auto}
+.grid{max-height:68vh;border:1px solid var(--line);border-radius:6px}
+.grid table{border-collapse:collapse;font-size:14px}
+.grid th,.grid td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0}
+.grid thead th{position:sticky;top:0;background:var(--zone);z-index:1;padding:6px 8px;text-align:left;font-weight:600;white-space:nowrap}
+.grid tbody th{background:var(--zone);color:var(--soft);font-weight:400;padding:0 8px;text-align:right;position:sticky;left:0}
+.grid input{border:0;background:transparent;width:104px;padding:6px 8px;font-size:14px}
+.grid input:focus{background:var(--zone);outline:2px solid var(--co2);outline-offset:-2px}
+.grid .num{text-align:right}
+.panel{background:var(--zone);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:14px}
+.panel h2{font-size:20px;margin-bottom:4px}
+textarea{width:100%;min-height:130px;border:1px solid var(--line);border-radius:6px;padding:8px;background:var(--bg);font:13px/1.4 ui-monospace,Consolas,monospace}
+input[type=text],input[type=password],input[type=number],input[type=date],select{border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:8px 10px;min-height:40px;font-size:15px;width:100%}
+select.inline{width:auto}
+table.vt{border-collapse:collapse;width:100%;font-size:14px}
+table.vt th,table.vt td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;vertical-align:middle}
+table.vt th{background:var(--zone);font-weight:600;white-space:nowrap}
+table.vt input,table.vt select{min-height:36px;font-size:14px;padding:6px 8px;min-width:90px}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px}
+.an{display:grid;grid-template-columns:270px minmax(0,1fr);gap:20px;align-items:start}
+.procs{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto}
+.procs h3{font-size:12px;color:var(--soft);font-family:Inter,Arial,sans-serif;font-weight:600;margin:14px 0 4px}
+.procs h3:first-child{margin-top:0}
+.procs button{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;padding:6px 10px;min-height:36px;cursor:pointer;border-radius:0 6px 6px 0;font-size:14px}
+.procs button:hover{background:var(--zone)}
+.procs button[aria-pressed=true]{background:var(--zone);border-left-color:var(--co);font-weight:600}
+.dlg{border:1px solid var(--line);border-radius:8px;padding:18px}
+.dlg h2{font-size:24px;margin-bottom:4px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:16px 0}
+.fields label,.tgrid label.l{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:20px;padding:5px 11px;font-weight:500;font-size:14px;cursor:pointer;margin:0;min-height:34px;background:var(--bg)}
+.chips input{width:15px;height:15px;accent-color:#1240e0}
+.chips label:has(input:checked){background:var(--co);border-color:var(--co);color:#fff}
+.chk{display:flex;align-items:center;gap:8px;font-weight:500;font-size:14px;margin:6px 0}
+.chk input{width:16px;height:16px;accent-color:#1240e0}
+.full{grid-column:1/-1}
+.outhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:28px 0 10px}
+.outhead h2{font-size:22px}
+.paper{background:#fff;color:#111;border:1px solid var(--line);border-radius:6px;padding:20px clamp(14px,3vw,28px);margin-bottom:16px}
+.paper h3{font-size:20px;color:#1240e0}
+.paper .sub{color:#555;font-size:13px;margin:4px 0 10px}
+.paper .cap{font-weight:600;font-size:14px;margin:14px 0 6px}
+.paper .note,.doc .note{font-size:12.5px;color:#555;margin-top:4px}
+.paper table.st{border-collapse:collapse;font-size:13px}
+.paper table.st th,.paper table.st td{border:1px solid #cfd6ea;padding:4px 8px;white-space:nowrap}
+.paper table.st th{background:#eef2ff;text-align:left;font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.paper figure{margin:12px 0 0}.paper figure svg{width:100%;max-width:760px;height:auto;display:block}
+.interp{background:#f4f6fd;border-left:3px solid #1240e0;padding:10px 14px;margin-top:14px;font-size:14.5px}
+.interp b{display:block;font-size:12px;color:#1240e0;margin-bottom:2px}.interp p{margin:4px 0}
+.ohead{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.empty{border:1px dashed var(--line);border-radius:8px;padding:26px;text-align:center;color:var(--soft)}
+.rep{display:grid;grid-template-columns:330px minmax(0,1fr);gap:20px;align-items:start}
+.rep .side label.l{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+.items{list-style:none;padding:0;margin:8px 0;max-height:340px;overflow:auto}
+.items li{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:6px 0;font-size:14px}
+.items li span{flex:1}.items input{width:16px;height:16px;accent-color:#1240e0}
+.doc{background:#fff;color:#111;border:1px solid var(--line);border-radius:6px;padding:clamp(18px,4vw,56px);font:16px/1.7 'Times New Roman',Times,serif}
+.doc h1{font:700 24px/1.25 'Times New Roman',Times,serif;text-align:center}.doc .meta{color:#444;margin:6px 0 22px;text-align:center}
+.doc h2{font:700 19px/1.3 'Times New Roman',Times,serif;margin:28px 0 8px}
+.doc h4{font:700 16px/1.3 'Times New Roman',Times,serif;margin:20px 0 6px}
+.doc p{margin:6px 0;text-align:justify}
+.doc .tno{font-weight:700;margin:16px 0 0;text-align:left}.doc .ttl{font-style:italic;margin:0 0 6px;text-align:left}
+.doc table{border-collapse:collapse;font-size:13px;margin:2px 0;font-family:'Times New Roman',Times,serif}
+.doc table.apa{border-top:1.5px solid #000;border-bottom:1.5px solid #000}.doc table.apa thead th{border-bottom:1px solid #000;font-weight:400}
+.doc table.apa th,.doc table.apa td{padding:3px 9px;text-align:left}
+.doc table.grid th,.doc table.grid td{border:1px solid #b8c2e0;padding:3px 8px}.doc table.grid th{background:#eef2ff}
+.doc td.n{text-align:right}
+.doc .lbl{font-weight:700;margin:12px 0 0;text-align:left}
+.doc .ref{padding-left:2em;text-indent:-2em;text-align:left}
+.doc svg{width:100%;max-width:640px;height:auto;display:block}
+.cloud{position:fixed;inset:0;background:rgba(10,13,24,.45);z-index:20;display:flex;justify-content:center;align-items:flex-start;padding:60px 14px;overflow:auto}.cloud[hidden]{display:none}.cloudBox{position:relative;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:22px;width:min(720px,100%);box-shadow:0 20px 60px rgba(0,0,0,.25)}.cloudBox h2{font-size:22px;margin:0 0 4px;padding-right:80px}.cloudBox label.l{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}.cloudX{position:absolute;top:14px;right:14px}.btn[aria-pressed=true]{background:var(--co);border-color:var(--co);color:#fff}
+@media(max-width:900px){.an,.rep{grid-template-columns:minmax(0,1fr)}.procs{position:static;max-height:none;display:flex;flex-wrap:wrap;gap:6px}.procs h3{flex-basis:100%;margin:6px 0 0}.procs button{width:auto;border:1px solid var(--line);border-radius:20px;padding:5px 11px;min-height:34px}.procs button[aria-pressed=true]{background:var(--co);color:#fff;border-color:var(--co)}}
+@media(max-width:600px){.brand span{display:none}nav button,.pbtn{padding:6px 9px;font-size:13px}.paper table.st,.doc table{font-size:12px}}
+@media(prefers-reduced-motion:no-preference){.paper.new{animation:in .4s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<header class="strip">
+  <div class="brand"><h1>StatLab</h1><span>Research statistics, sample size and thesis reports</span></div>
+  <nav role="tablist" aria-label="Sections">
+    <button role="tab" data-t="data" aria-selected="true">Data<b id="cRows"></b></button>
+    <button role="tab" data-t="vars" aria-selected="false">Variables<b id="cVars"></b></button>
+    <button role="tab" data-t="transform" aria-selected="false">Transform</button>
+    <button role="tab" data-t="analyse" aria-selected="false">Analyse<b id="cOut"></b></button>
+    <button role="tab" data-t="report" aria-selected="false">Report</button>
+  </nav>
+  <div class="proj"><button class="pbtn" id="bAccount" hidden>Sign in</button><label class="pbtn" for="projFile">Open project</label><input type="file" id="projFile" accept=".json" hidden><button class="pbtn" id="bSaveProj">Save project</button></div>
+  <span class="msg" id="projMsg"></span><span class="msg" id="saveNote"></span>
+</header>
+<div id="cloud" class="cloud" hidden role="dialog" aria-modal="false" aria-label="Cloud projects"><div class="cloudBox"><button class="btn sm cloudX" id="cloudClose" aria-label="Close">Close</button><div id="cloudBody"></div></div></div>
+<main>
+<section class="tab on" id="t-data">
+  <div class="bar">
+    <label class="btn pri" for="file">Open file (Excel / CSV)</label><input type="file" id="file" accept=".csv,.txt,.tsv,.xlsx,.xls" hidden>
+    <button class="btn" id="bPaste">Paste from Excel</button>
+    <button class="btn" id="bRow">Add case</button>
+    <button class="btn" id="bCol">Add variable</button>
+    <select class="inline" id="sampleSel" aria-label="Load sample data"><option value="">Load sample data…</option><option value="survey">Student survey (180 cases, Likert scales)</option><option value="hsb2">Benchmark: hsb2 (UCLA, 200 cases — matches published SPSS output)</option></select>
+    <button class="btn" id="bCsv">Export CSV</button>
+    <button class="btn" id="bClear">Clear data</button>
+  </div>
+  <div class="panel" id="pastePanel" hidden>
+    <p class="hint" style="margin:0 0 8px">Copy cells in Excel or Google Sheets (including the header row) and paste here. You can also paste straight into any grid cell.</p>
+    <textarea id="pasteBox" placeholder="Gender&#9;Age&#9;Q1&#10;1&#9;19&#9;4"></textarea>
+    <div class="bar" style="margin:8px 0 0"><label class="chk"><input type="checkbox" id="hasHead" checked> First row has variable names</label><button class="btn pri" id="bLoadPaste">Load data</button><button class="btn" id="bCancelPaste">Cancel</button></div>
+  </div>
+  <p class="msg" id="dataMsg"></p>
+  <div class="grid scroll" id="grid"></div>
+  <p class="hint" id="gridNote"></p>
+</section>
+
+<section class="tab" id="t-vars">
+  <p class="hint" style="margin-top:0"><b>Scale</b> = numbers you can average (marks, age, income). <b>Ordinal</b> = ordered categories (Likert 1–5). <b>Nominal</b> = categories without order (gender, course). Value labels print in tables instead of codes. Missing codes (e.g. 99) are excluded from every analysis.</p>
+  <div class="scroll"><table class="vt" id="varTable"></table></div>
+</section>
+
+<section class="tab" id="t-transform">
+  <p class="msg" id="trMsg"></p>
+  <div class="tgrid">
+    <div class="panel"><h2>Compute scale score</h2><p class="hint">Create a construct score (e.g. Job satisfaction) as the mean or sum of its items.</p><label class="l">Items</label><div class="chips" id="cmpItems"></div><div class="fields" style="margin:12px 0"><div><label for="cmpName">New variable name</label><input type="text" id="cmpName" placeholder="e.g. JobSat"></div><div><label for="cmpFn">Function</label><select id="cmpFn"><option value="mean">Mean of items</option><option value="sum">Sum of items</option></select></div></div><label class="chk"><input type="checkbox" id="cmpAll" checked> Require all items answered (otherwise use available items)</label><button class="btn pri" id="bCompute">Create variable</button></div>
+    <div class="panel"><h2>Reverse code</h2><p class="hint">For negatively worded items: new = minimum + maximum − old (on a 1–5 scale, 1 ↔ 5, 2 ↔ 4).</p><label class="l">Items</label><div class="chips" id="revItems"></div><div class="fields" style="margin:12px 0"><div><label for="revMin">Scale minimum (blank = from data)</label><input type="number" id="revMin" placeholder="1"></div><div><label for="revMax">Scale maximum (blank = from data)</label><input type="number" id="revMax" placeholder="5"></div></div><label class="chk"><input type="checkbox" id="revReplace"> Replace original values (otherwise create new “_R” variables)</label><button class="btn pri" id="bReverse">Reverse code</button></div>
+    <div class="panel"><h2>Recode into new variable</h2><p class="hint">Group values, e.g. ages into bands. One rule per line or separated by “;”. Use ranges (18-25=1), lists (1,2=1), lowest-30=1, 61-highest=4, else=copy or else=missing.</p><div class="fields" style="margin:12px 0"><div><label for="rcSrc">Source variable</label><select id="rcSrc"></select></div><div><label for="rcName">New variable name</label><input type="text" id="rcName" placeholder="e.g. AgeGroup"></div><div class="full"><label for="rcRules">Rules</label><textarea id="rcRules" style="min-height:80px" placeholder="18-21=1&#10;22-25=2&#10;else=missing"></textarea></div><div class="full"><label for="rcLabels">Value labels for the new variable (optional)</label><input type="text" id="rcLabels" placeholder="1=18–21 years; 2=22–25 years"></div></div><button class="btn pri" id="bRecode">Create variable</button></div>
+  </div>
+</section>
+
+<section class="tab" id="t-analyse">
+  <div class="an">
+    <div class="procs" id="procs"></div>
+    <div><div class="dlg" id="dlg"></div>
+  <div class="outhead"><h2>Output</h2><div class="bar" style="margin:0"><label class="hint" for="alpha">Significance level</label><select id="alpha" class="inline"><option value="0.05">α = 0.05</option><option value="0.01">α = 0.01</option><option value="0.1">α = 0.10</option></select><button class="btn sm" id="toReport">Go to report</button></div></div>
+  <div id="output"></div></div>
+  </div>
+</section>
+
+<section class="tab" id="t-report">
+  <div class="rep">
+    <div class="side panel">
+      <label class="l" for="rTitle">Report / chapter title</label><input type="text" id="rTitle">
+      <label class="l" for="rBy">Researcher</label><input type="text" id="rBy" placeholder="Research scholar’s name">
+      <label class="l" for="rGuide">Supervisor</label><input type="text" id="rGuide" placeholder="Supervisor’s name">
+      <label class="l" for="rInst">Department / institution</label><input type="text" id="rInst" placeholder="Department, University">
+      <label class="l" for="rDate">Date</label><input type="date" id="rDate">
+      <label class="l" for="rStyle">Table style</label><select id="rStyle"><option value="apa">APA 7 (horizontal rules)</option><option value="grid">SPSS grid</option></select>
+      <label class="chk"><input type="checkbox" id="r_data"> Data and variables section</label>
+      <label class="chk"><input type="checkbox" id="r_hyp"> Hypothesis-testing summary table</label>
+      <label class="chk"><input type="checkbox" id="r_charts"> Figures</label>
+      <label class="chk"><input type="checkbox" id="r_sum"> Summary of findings</label>
+      <label class="chk"><input type="checkbox" id="r_refs"> References (APA)</label>
+      <label class="l">Results in the report</label>
+      <ul class="items" id="items"></ul>
+      <div class="bar" style="margin-top:12px"><button class="btn pri" id="bDocx">Download Word</button><button class="btn pri" id="bPdf">Download PDF</button><button class="btn" id="bCopy">Copy text</button></div>
+      <p class="msg" id="repMsg"></p>
+    </div>
+    <div class="doc" id="doc"></div>
+  </div>
+</section>
+</main>
+<script src="config.js"></script>
+<script src="math.js"></script>
+<script src="charts.js"></script>
+<script src="procs1.js"></script>
+<script src="procs2.js"></script>
+<script src="power.js"></script>
+<script src="data.js"></script>
+<script src="report.js"></script>
+<script src="app.js"></script>
+<script src="cloud.js"></script>
+<script>
+/* Cloud self-check: explains on screen why Sign in cannot work */
+{const b=document.getElementById('bAccount'),m=document.getElementById('projMsg'),c=window.STATLAB_CONFIG;let why='';
+if(!c)why='Cloud: config.js did not load. Upload config.js into the same folder as index.html.';
+else if(!c.supabaseUrl||!c.supabaseAnonKey)why='Cloud: config.js has no Supabase URL or key. Paste them into config.js.';
+else if(!window.SLCLOUD)why='Cloud: js/cloud.js did not load. Upload cloud.js into the js folder.';
+if(why){b.hidden=false;b.textContent='Cloud setup';b.onclick=()=>{m.textContent=why;m.className='msg err'};console.warn(why)}}
+</script>
+</body>
+</html>
