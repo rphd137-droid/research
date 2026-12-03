@@ -1,0 +1,67 @@
+# Keeps the free Supabase project awake.
+name: Supabase keep-alive
+
+on:
+  schedule:
+    - cron: "23 3 */2 * *"   # every 2 days at 08:53 IST
+    - cron: "41 4 1 * *"     # 1st of every month: ping + heartbeat commit
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: supabase-keepalive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Check that the secrets are set
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Add SUPABASE_URL and SUPABASE_ANON_KEY under Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+
+      - name: Ping Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          URL="${SUPABASE_URL%/}/rest/v1/rpc/keepalive"
+          AUTH=()
+          case "$SUPABASE_ANON_KEY" in eyJ*) AUTH=(-H "Authorization: Bearer $SUPABASE_ANON_KEY");; esac
+          for attempt in 1 2 3 4 5; do
+            CODE=$(curl -sS -o response.json -w "%{http_code}" -X POST "$URL" \
+              -H "apikey: $SUPABASE_ANON_KEY" "${AUTH[@]}" \
+              -H "Content-Type: application/json" \
+              -d '{"src":"github-actions"}' || echo "000")
+            echo "Attempt $attempt → HTTP $CODE"
+            cat response.json 2>/dev/null; echo
+            if [ "$CODE" = "200" ] && grep -q '"ok"[[:space:]]*:[[:space:]]*true' response.json; then
+              echo "Supabase is awake."
+              exit 0
+            fi
+            sleep $((attempt * 20))
+          done
+          echo "::error::Supabase did not answer. If the project is paused, restore it in the Supabase dashboard, then run this workflow again."
+          exit 1
+
+      - name: Monthly heartbeat commit (keeps this schedule enabled)
+        if: github.event.schedule == '41 4 1 * *' || github.event_name == 'workflow_dispatch'
+        run: |
+          git config user.name  "statlab-keepalive[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          date -u +"Last successful ping: %Y-%m-%d %H:%M UTC" > last-ping.txt
+          git add last-ping.txt
+          git commit -m "keep-alive heartbeat $(date -u +%Y-%m-%d)" || echo "Nothing to commit"
+          git push
