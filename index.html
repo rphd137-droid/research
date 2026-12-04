@@ -6,7 +6,6 @@
 <title>StatLab – Research Statistics</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap">
-<a href="pilot-report.html">Pilot report</a>
 <style>
 /* VOICE: a laboratory instrument for doctoral research — exact, calm, trustworthy; output reads like printed statistics.
    IDEA: an engineering datasheet: cobalt title strip, dense exact panels, APA-ruled tables.
@@ -174,18 +173,21 @@ details.fx{margin-top:8px}details.fx summary{cursor:pointer;font-size:13px;font-
 .steps li::before{content:counter(st);display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--co);color:#fff;font-weight:700;font-size:12px;margin-right:6px}
 .steps b{font-size:14px}
 @media(max-width:800px){.gg,.gg.two{grid-template-columns:minmax(0,1fr)}}
-.credit{text-align:center;color:var(--soft);font-size:13px;padding:18px 14px 26px;border-top:1px solid var(--line);margin-top:10px}.credit b{color:var(--ink)}.credit div{margin:3px 0}.credit a{color:var(--co2)}
+/* Pilot report link */
+a.pbtn{text-decoration:none}a.pbtn.newmod::after{content:'NEW';font-size:9.5px;font-weight:700;color:#fff;background:#c2410c;border-radius:4px;padding:1px 4px;margin-left:6px}
+.hero a{display:block;color:inherit;text-decoration:none;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--zone)}.hero a:hover{border-color:var(--co2)}.hero a:focus-visible{outline:3px solid #ff7a1a}
 </style>
 </head>
 <body>
 <header class="strip">
-  <div class="brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="7" fill="#fff"/><rect x="7" y="17" width="4" height="8" rx="1" fill="#1240e0"/><rect x="14" y="11" width="4" height="14" rx="1" fill="#1240e0"/><rect x="21" y="6" width="4" height="19" rx="1" fill="#ff7a1a"/></svg><h1>StatLab</h1><span>SPSS-grade statistics, sample size and thesis reports for research scholars · by <b>NT Pharma Tech</b></span></div>
+  <div class="brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="7" fill="#fff"/><rect x="7" y="17" width="4" height="8" rx="1" fill="#1240e0"/><rect x="14" y="11" width="4" height="14" rx="1" fill="#1240e0"/><rect x="21" y="6" width="4" height="19" rx="1" fill="#ff7a1a"/></svg><h1>StatLab</h1><span>SPSS-grade statistics, sample size and thesis reports for research scholars</span></div>
   <nav role="tablist" aria-label="Sections">
     <button role="tab" data-t="data" aria-selected="true">Data<b id="cRows"></b></button>
     <button role="tab" data-t="vars" aria-selected="false">Variables<b id="cVars"></b></button>
     <button role="tab" data-t="transform" aria-selected="false">Transform</button>
     <button role="tab" data-t="analyse" aria-selected="false">Analyse<b id="cOut"></b></button>
     <button role="tab" data-t="report" aria-selected="false">Report</button>
+    <a class="pbtn newmod" href="pilot-report.html" role="link">Pilot report</a>
   </nav>
   <div class="proj"><button class="pbtn" id="bAccount" hidden>Sign in</button><label class="pbtn" for="projFile">Open project</label><input type="file" id="projFile" accept=".json" hidden><button class="pbtn" id="bSaveProj">Save project</button></div>
   <span class="msg" id="projMsg"></span><span class="msg" id="saveNote"></span>
@@ -239,7 +241,7 @@ details.fx{margin-top:8px}details.fx summary{cursor:pointer;font-size:13px;font-
 <section class="tab" id="t-analyse">
   <div class="an">
     <div class="procwrap"><div class="search"><input type="search" id="procSearch" placeholder="Search procedures… e.g. reliability, compare, Likert" aria-label="Search procedures"><small id="procCount"></small></div><div class="procs" id="procs"></div></div>
-    <div><div class="statusbar" id="statusBar"></div><div class="hero"><button data-go="advisor"><b>Which test should I use?</b><span>Answer 3–5 questions and get the right procedure.</span></button><button data-go="vpack"><b>Questionnaire Validity Pack</b><span>α, ω, KMO, CFA, CR, AVE, HTMT in one click.</span></button><button data-go="ss"><b>Sample size</b><span>Cochran, Yamane, Krejcie-Morgan, power.</span></button></div><div class="dlg" id="dlg"></div>
+    <div><div class="statusbar" id="statusBar"></div><div class="hero"><button data-go="advisor"><b>Which test should I use?</b><span>Answer 3–5 questions and get the right procedure.</span></button><button data-go="vpack"><b>Questionnaire Validity Pack</b><span>α, ω, KMO, CFA, CR, AVE, HTMT in one click.</span></button><button data-go="ss"><b>Sample size</b><span>Cochran, Yamane, Krejcie-Morgan, power.</span></button><a href="pilot-report.html"><b>Questionnaire pilot report</b><span>Google Form file → cleaned data, SPSS-style Word report and slides.</span></a></div><div class="dlg" id="dlg"></div>
   <div class="outhead"><h2>Output</h2><div class="bar" style="margin:0"><label class="hint" for="alpha">Significance level</label><select id="alpha" class="inline"><option value="0.05">α = 0.05</option><option value="0.01">α = 0.01</option><option value="0.1">α = 0.10</option></select><button class="btn sm" id="toReport">Go to report</button></div></div>
   <div id="output"></div></div>
   </div>
@@ -268,7 +270,6 @@ details.fx{margin-top:8px}details.fx summary{cursor:pointer;font-size:13px;font-
   </div>
 </section>
 </main>
-<footer class="credit"><div><b>StatLab</b> — created by <b>Nitish Tyagi</b> · Powered by <b>NT Pharma Tech</b></div><div>NT Pharma Tech (Proprietor: Nitish Tyagi · Udyam UP-17-0080496), Bijnor (U.P.) · Phone <a href="tel:+919084356939">+91 90843 56939</a></div><div>© 2026 NT Pharma Tech. All rights reserved.</div></footer>
 <script src="config.js"></script>
 <script src="math.js"></script>
 <script src="math2.js"></script>
