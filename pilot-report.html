@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StatLab · Questionnaire Pilot Report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--ink:#101418;--mute:#566070;--zone:#eef2ff;--line:#d3dbf2;--co:#1240e0;--red:#c4320a;--warn:#fff2cc}
+@media(prefers-color-scheme:dark){:root{--bg:#0a0d18;--ink:#e8ecf7;--mute:#9aa3b8;--zone:#131a30;--line:#29324e;--co:#5b80ff;--red:#ff8a70;--warn:#4d420c}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.15;margin:0}
+.band{padding:clamp(18px,3vw,36px) max(4vw,16px);max-width:1240px;margin:0 auto}
+.strip{background:#1240e0;color:#fff;padding:18px max(4vw,16px)}
+.strip h1{font-size:clamp(24px,4vw,38px)}.strip p{margin:6px 0 0;opacity:.92;max-width:80ch}
+button,select,input[type=text],input:not([type]){font:inherit;font-size:15px;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+button{cursor:pointer;padding:0 16px}button.pri{background:#1240e0;border-color:#1240e0;color:#fff;font-weight:600}button.sm{min-height:36px;padding:0 10px}
+:focus-visible{outline:3px solid var(--co);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--zone);border-radius:14px;padding:16px;display:grid;gap:10px;align-content:start}
+.box h3{font-size:19px}.box p,.note{margin:0;font-size:14px;color:var(--mute)}
+.drop{display:grid;place-items:center;text-align:center;min-height:110px;border:2px dashed var(--co);border-radius:10px;padding:12px;cursor:pointer;background:var(--bg);font-weight:600;color:var(--co);position:relative}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.field{display:grid;gap:4px;font-size:14px;font-weight:600}
+.inl{display:inline-flex;gap:6px;align-items:center;margin:0 14px 6px 0;font-size:15px}.inl input[type=checkbox],.check input{width:20px;height:20px}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:15px}
+.vrow{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}.vrow input{flex:1 1 200px}
+#status{font-size:15px;color:var(--mute);margin-top:10px}#status.err{color:var(--red)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-size:13px;font-weight:600;padding:7px 8px;background:var(--zone);border:1px solid var(--line)}
+td{padding:6px 8px;border:1px solid var(--line);vertical-align:middle}td.n{text-align:center;font-variant-numeric:tabular-nums}
+td.st{font-size:13px;max-width:520px}
+#itemTable select{min-height:36px;font-size:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px}
+.card{background:var(--zone);border-radius:12px;padding:14px}.card b{display:block;font:700 34px/1 "Space Grotesk",sans-serif;color:var(--co)}.card span{font-size:13px;color:var(--mute)}
+#results h3{font-size:20px;margin:22px 0 8px}#results h4{font-size:15px;margin:14px 0 6px}
+.dl{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
+footer{font-size:13px;color:var(--mute);text-align:center;padding:24px 16px;border-top:1px solid var(--line);margin-top:30px}
+</style>
+</head>
+<body>
+<header class="strip">
+  <h1>Questionnaire pilot report</h1>
+  <p>Upload the responses from a Google Form or any survey sheet. StatLab cleans the data, runs reliability (Cronbach's alpha), validity, descriptives, correlation, regression and group tests, and gives you an SPSS-style Word report, a PowerPoint and a cleaned dataset.</p>
+</header>
+
+<section class="band">
+  <div class="grid">
+    <div class="box">
+      <h3>1 · Responses file</h3>
+      <p>Excel (.xlsx) or CSV with one row per respondent and the questions as column headers, like a Google Form export.</p>
+      <label class="drop">Choose the file or drop it here<input type="file" id="pick" accept=".xlsx,.xls,.csv"></label>
+    </div>
+    <div class="box">
+      <h3>2 · Study details</h3>
+      <label class="field">Study title<input id="title" placeholder="e.g. Impact of Instagram Marketing on the Purchase Decision of Youth"></label>
+      <label class="field">Place (optional)<input id="place" placeholder="e.g. Bijnor, Uttar Pradesh"></label>
+    </div>
+  </div>
+  <div id="status" role="status">Start by choosing the responses file.</div>
+</section>
+
+<section class="band" id="setup" hidden>
+  <h2 style="font-size:clamp(22px,3vw,30px)">Check the setup</h2>
+  <p class="note" id="detectNote" style="margin:6px 0 16px"></p>
+  <div class="grid">
+    <div class="box">
+      <h3>Sections of the questionnaire</h3>
+      <p>Found automatically where the question numbering starts again. Each section gets its own Cronbach's alpha test. Rename them here.</p>
+      <div id="secList"></div>
+    </div>
+    <div class="box">
+      <h3>Variables for hypothesis testing</h3>
+      <p>Name each variable and say whether it is independent (IV) or dependent (DV). Then choose each question's variable in the table below.</p>
+      <div id="varList"></div>
+      <div><button class="sm" id="addVar">+ Add variable</button></div>
+    </div>
+    <div class="box">
+      <h3>Data cleaning</h3>
+      <label class="field">Screening question (remove people who should not answer)<select id="screenCol"></select></label>
+      <div id="screenVals"></div>
+      <label class="check"><input type="checkbox" id="dup" checked><span>Remove duplicate submissions (same email; first kept). <span class="note" id="dupNote"></span></span></label>
+      <label class="check"><input type="checkbox" id="straight" checked><span>Remove people who gave the same answer to every statement (careless responding)</span></label>
+    </div>
+    <div class="box">
+      <h3>Tidy answer labels (optional)</h3>
+      <p>Fix spelling, unclear options like "Option 5", or overlapping ranges. Give two answers the same label to merge them. The original answers are never changed in your file.</p>
+      <label class="field">Question<select id="relCol"></select></label>
+      <div id="relVals" class="scroll"></div>
+    </div>
+    <div class="box">
+      <h3>Group comparisons</h3>
+      <p>Compare the dependent variable across groups: 2 groups uses a t-test, 3 or more a one-way ANOVA.</p>
+      <label class="field">First comparison<select id="grp1"></select></label>
+      <label class="field">Second comparison<select id="grp2"></select></label>
+    </div>
+  </div>
+  <h3 style="font-size:19px;margin:22px 0 8px">Questions</h3>
+  <div class="scroll"><table id="itemTable"></table></div>
+  <div style="margin-top:16px"><button class="pri" id="run">Run analysis</button></div>
+</section>
+
+<section class="band" id="results" hidden>
+  <h2 style="font-size:clamp(22px,3vw,30px)">Results</h2>
+  <div class="dl"><button class="pri" id="dlDoc">Download Word report</button><button class="pri" id="dlPpt">Download PowerPoint</button><button id="dlXls">Download cleaned data (Excel)</button><button id="dlCsv">Download SPSS CSV</button></div>
+  <div id="resBody"></div>
+</section>
+
+<footer>StatLab · Created by Nitish Tyagi · Powered by NT Pharma Tech</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx@9.8.1/dist/index.iife.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@4.0.1/dist/pptxgen.bundle.js"></script>
+<script>
+/* StatLab statistics engine — SPSS-equivalent procedures
+   Created by Nitish Tyagi · Powered by NT Pharma Tech */
+const ST = (() => {
+  const sum = a => a.reduce((s, x) => s + x, 0);
+  const mean = a => sum(a) / a.length;
+  const variance = a => { const m = mean(a); return sum(a.map(x => (x - m) ** 2)) / (a.length - 1); };
+  const sd = a => Math.sqrt(variance(a));
+  const col = (M, j) => M.map(r => r[j]);
+  const rowSums = M => M.map(r => sum(r));
+  const rowMeans = M => M.map(r => mean(r));
+
+  // SPSS skewness and kurtosis (with standard errors)
+  function skew(a) { const n = a.length, m = mean(a), s = sd(a); return n / ((n - 1) * (n - 2)) * sum(a.map(x => ((x - m) / s) ** 3)); }
+  function kurt(a) { const n = a.length, m = mean(a), s = sd(a);
+    return n * (n + 1) / ((n - 1) * (n - 2) * (n - 3)) * sum(a.map(x => ((x - m) / s) ** 4)) - 3 * (n - 1) ** 2 / ((n - 2) * (n - 3)); }
+
+  function pearson(x, y) { const mx = mean(x), my = mean(y); let sxy = 0, sxx = 0, syy = 0;
+    for (let i = 0; i < x.length; i++) { const a = x[i] - mx, b = y[i] - my; sxy += a * b; sxx += a * a; syy += b * b; }
+    return sxy / Math.sqrt(sxx * syy); }
+  function corrMatrix(M) { const k = M[0].length, C = Array.from({ length: k }, () => Array(k).fill(1)), cols = [...Array(k)].map((_, j) => col(M, j));
+    for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++) C[i][j] = C[j][i] = pearson(cols[i], cols[j]); return C; }
+
+  // ---------- special functions ----------
+  function gammaln(x) { const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
+    let y = x, t = x + 5.5; t -= (x + 0.5) * Math.log(t); let s = 1.000000000190015; for (const v of c) s += v / ++y; return -t + Math.log(2.5066282746310005 * s / x); }
+  function betacf(a, b, x) { let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < 1e-30) d = 1e-30; d = 1 / d; let h = d;
+    for (let m = 1; m <= 300; m++) { const m2 = 2 * m; let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+      d = 1 + aa * d; if (Math.abs(d) < 1e-30) d = 1e-30; c = 1 + aa / c; if (Math.abs(c) < 1e-30) c = 1e-30; d = 1 / d; h *= d * c;
+      aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < 1e-30) d = 1e-30; c = 1 + aa / c; if (Math.abs(c) < 1e-30) c = 1e-30; d = 1 / d;
+      const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; } return h; }
+  function ibeta(x, a, b) { if (x <= 0) return 0; if (x >= 1) return 1;
+    const bt = Math.exp(gammaln(a + b) - gammaln(a) - gammaln(b) + a * Math.log(x) + b * Math.log(1 - x));
+    return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+  const tTwoTail = (t, df) => ibeta(df / (df + t * t), df / 2, 0.5);
+  const fSig = (F, d1, d2) => F <= 0 ? 1 : ibeta(d2 / (d2 + d1 * F), d2 / 2, d1 / 2);
+  function gammq(a, x) { // upper regularized gamma
+    if (x <= 0) return 1; const gln = gammaln(a);
+    if (x < a + 1) { let ap = a, s = 1 / a, del = s; for (let n = 0; n < 500; n++) { ap++; del *= x / ap; s += del; if (Math.abs(del) < Math.abs(s) * 3e-14) break; }
+      return 1 - s * Math.exp(-x + a * Math.log(x) - gln); }
+    let b = x + 1 - a, c = 1e300, d = 1 / b, h = d;
+    for (let i = 1; i < 500; i++) { const an = -i * (i - a); b += 2; d = an * d + b; if (Math.abs(d) < 1e-300) d = 1e-300; c = b + an / c; if (Math.abs(c) < 1e-300) c = 1e-300; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-14) break; }
+    return Math.exp(-x + a * Math.log(x) - gln) * h; }
+  const chiSig = (x, df) => gammq(df / 2, x / 2);
+
+  // ---------- matrices ----------
+  function inverse(A) { const n = A.length, M = A.map((r, i) => [...r, ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0))]);
+    for (let c = 0; c < n; c++) { let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+      [M[c], M[p]] = [M[p], M[c]]; const v = M[c][c]; if (Math.abs(v) < 1e-12) throw new Error("Matrix is singular (two items may be identical)");
+      for (let j = 0; j < 2 * n; j++) M[c][j] /= v;
+      for (let r = 0; r < n; r++) if (r !== c) { const f = M[r][c]; if (f) for (let j = 0; j < 2 * n; j++) M[r][j] -= f * M[c][j]; } }
+    return M.map(r => r.slice(n)); }
+  function jacobiEigen(S) { const n = S.length, A = S.map(r => [...r]), V = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)));
+    for (let sweep = 0; sweep < 100; sweep++) { let off = 0; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) off += A[i][j] ** 2; if (off < 1e-22) break;
+      for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) { if (Math.abs(A[p][q]) < 1e-15) continue;
+        const th = (A[q][q] - A[p][p]) / (2 * A[p][q]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+        for (let k = 0; k < n; k++) { const akp = A[k][p], akq = A[k][q]; A[k][p] = c * akp - s * akq; A[k][q] = s * akp + c * akq; }
+        for (let k = 0; k < n; k++) { const apk = A[p][k], aqk = A[q][k]; A[p][k] = c * apk - s * aqk; A[q][k] = s * apk + c * aqk; }
+        for (let k = 0; k < n; k++) { const vkp = V[k][p], vkq = V[k][q]; V[k][p] = c * vkp - s * vkq; V[k][q] = s * vkp + c * vkq; } } }
+    const idx = [...Array(n).keys()].sort((a, b) => A[b][b] - A[a][a]);
+    return { values: idx.map(i => A[i][i]), vectors: idx.map(i => V.map(r => r[i])) }; }
+
+  // ---------- reliability ----------
+  function alpha(M) { const k = M[0].length; if (k < 2) return NaN; const iv = sum([...Array(k)].map((_, j) => variance(col(M, j)))); return k / (k - 1) * (1 - iv / variance(rowSums(M))); }
+  function alphaStd(M) { const k = M[0].length, R = corrMatrix(M); let s = 0, c = 0; for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++) { s += R[i][j]; c++; } const r = s / c; return { a: k * r / (1 + (k - 1) * r), meanR: r }; }
+  function reliability(M, codes) { const k = codes.length, tot = rowSums(M);
+    const items = codes.map((c, j) => { const x = col(M, j); return { code: c, mean: mean(x), sd: sd(x), n: x.length }; });
+    const itemTotal = codes.map((c, j) => { const rest = M.map(r => r.filter((_, i) => i !== j)), rs = rowSums(rest);
+      return { code: c, scaleMean: mean(rs), scaleVar: variance(rs), citc: pearson(col(M, j), rs), alphaDel: k > 2 ? alpha(rest) : NaN }; });
+    const st = alphaStd(M);
+    return { alpha: alpha(M), alphaStd: st.a, meanInterItemR: st.meanR, k, n: M.length, items, itemTotal, scale: { mean: mean(tot), variance: variance(tot), sd: sd(tot) } }; }
+
+  // ---------- factor analysis ----------
+  function kmoBartlett(M) { const n = M.length, R = corrMatrix(M), p = R.length, inv = inverse(R);
+    let r2 = 0, q2 = 0; const msa = Array(p).fill(0), rr = Array(p).fill(0), qq = Array(p).fill(0);
+    for (let i = 0; i < p; i++) for (let j = 0; j < p; j++) if (i !== j) { const q = -inv[i][j] / Math.sqrt(inv[i][i] * inv[j][j]); r2 += R[i][j] ** 2; q2 += q * q; rr[i] += R[i][j] ** 2; qq[i] += q * q; }
+    for (let i = 0; i < p; i++) msa[i] = rr[i] / (rr[i] + qq[i]);
+    const ev = jacobiEigen(R).values, logdet = sum(ev.map(v => Math.log(Math.max(v, 1e-300))));
+    const chi = -(n - 1 - (2 * p + 5) / 6) * logdet, df = p * (p - 1) / 2;
+    return { kmo: r2 / (r2 + q2), msa, chi, df, sig: chiSig(chi, df), R }; }
+  function varimaxKaiser(L) { const p = L.length, k = L[0].length; if (k < 2) return L.map(r => [...r]);
+    const h = L.map(r => Math.sqrt(sum(r.map(x => x * x))) || 1), A = L.map((r, i) => r.map(x => x / h[i]));
+    for (let it = 0; it < 100; it++) { let maxAng = 0;
+      for (let a = 0; a < k; a++) for (let b = a + 1; b < k; b++) { let A1 = 0, B1 = 0, C1 = 0, D1 = 0;
+        for (let i = 0; i < p; i++) { const x = A[i][a], y = A[i][b], u = x * x - y * y, v = 2 * x * y; A1 += u; B1 += v; C1 += u * u - v * v; D1 += 2 * u * v; }
+        const num = D1 - 2 * A1 * B1 / p, den = C1 - (A1 * A1 - B1 * B1) / p, phi = Math.atan2(num, den) / 4;
+        maxAng = Math.max(maxAng, Math.abs(phi)); if (Math.abs(phi) < 1e-10) continue;
+        const c = Math.cos(phi), s = Math.sin(phi); for (let i = 0; i < p; i++) { const x = A[i][a], y = A[i][b]; A[i][a] = c * x + s * y; A[i][b] = -s * x + c * y; } }
+      if (maxAng < 1e-8) break; }
+    return A.map((r, i) => r.map(x => x * h[i])); }
+  function pca(M, nFactors) { const R = corrMatrix(M), p = R.length, eg = jacobiEigen(R), k = nFactors || Math.max(1, eg.values.filter(v => v > 1).length);
+    let L = [...Array(p)].map((_, i) => [...Array(k)].map((_, j) => eg.vectors[j][i] * Math.sqrt(Math.max(eg.values[j], 0))));
+    const comm = L.map(r => sum(r.map(x => x * x)));
+    let Lr = varimaxKaiser(L);
+    for (let j = 0; j < k; j++) if (sum(Lr.map(r => r[j])) < 0) Lr.forEach(r => r[j] *= -1);
+    const ssl = [...Array(k)].map((_, j) => sum(Lr.map(r => r[j] ** 2))), ord = [...Array(k).keys()].sort((a, b) => ssl[b] - ssl[a]);
+    Lr = Lr.map(r => ord.map(j => r[j]));
+    const tve = eg.values.map((v, i) => { const row = { total: v, pct: v / p * 100, cum: sum(eg.values.slice(0, i + 1)) / p * 100 };
+      if (i < k) { const s = ssl[ord[i]]; row.rot = { total: s, pct: s / p * 100, cum: sum(ord.slice(0, i + 1).map(j => ssl[j])) / p * 100 }; } return row; });
+    return { k, tve, rotated: Lr, communalities: comm }; }
+  function paf1(M) { const R = corrMatrix(M), p = R.length, inv = inverse(R); let h = inv.map((r, i) => Math.min(0.999, Math.max(0.001, 1 - 1 / r[i]))), l = Array(p).fill(0);
+    for (let it = 0; it < 300; it++) { const Rr = R.map((r, i) => r.map((x, j) => (i === j ? h[i] : x)));
+      let v = Array(p).fill(1 / Math.sqrt(p)), lam = 0;
+      for (let k = 0; k < 500; k++) { const w = Rr.map(r => sum(r.map((x, j) => x * v[j]))), nrm = Math.sqrt(sum(w.map(x => x * x))); const nv = w.map(x => x / nrm);
+        const diff = Math.max(...nv.map((x, i) => Math.abs(x - v[i]))); v = nv; lam = nrm; if (diff < 1e-12) break; }
+      l = v.map(x => Math.abs(x) * Math.sqrt(lam)); const nh = l.map(x => Math.min(0.999, x * x));
+      if (Math.max(...nh.map((x, i) => Math.abs(x - h[i]))) < 1e-9) { h = nh; break; } h = nh; }
+    return l; }
+  function crAve(M) { const l = paf1(M), s = sum(l); return { loadings: l, CR: s * s / (s * s + sum(l.map(x => 1 - x * x))), AVE: mean(l.map(x => x * x)) }; }
+  function htmt(Ma, Mb) { const ka = Ma[0].length, kb = Mb[0].length, all = Ma.map((r, i) => [...r, ...Mb[i]]), R = corrMatrix(all);
+    let het = 0, ma = 0, mb = 0, ca = 0, cb = 0;
+    for (let i = 0; i < ka; i++) for (let j = 0; j < kb; j++) het += R[i][ka + j]; het /= ka * kb;
+    for (let i = 0; i < ka; i++) for (let j = i + 1; j < ka; j++) { ma += R[i][j]; ca++; }
+    for (let i = 0; i < kb; i++) for (let j = i + 1; j < kb; j++) { mb += R[ka + i][ka + j]; cb++; }
+    return het / Math.sqrt((ma / ca) * (mb / cb)); }
+
+  // ---------- regression ----------
+  function ols(y, Xcols) { const n = y.length, k = Xcols.length, X = y.map((_, i) => [1, ...Xcols.map(c => c[i])]);
+    const XtX = [...Array(k + 1)].map((_, a) => [...Array(k + 1)].map((_, b) => sum(X.map(r => r[a] * r[b]))));
+    const Xty = [...Array(k + 1)].map((_, a) => sum(X.map((r, i) => r[a] * y[i]))), inv = inverse(XtX);
+    const b = inv.map(r => sum(r.map((x, j) => x * Xty[j]))), fit = X.map(r => sum(r.map((x, j) => x * b[j]))), res = y.map((v, i) => v - fit[i]);
+    const sse = sum(res.map(x => x * x)), my = mean(y), sst = sum(y.map(v => (v - my) ** 2)), ssr = sst - sse, dfr = n - k - 1, mse = sse / dfr;
+    const se = inv.map((r, i) => Math.sqrt(r[i] * mse)), t = b.map((v, i) => v / se[i]), sy = sd(y);
+    const coef = b.map((v, i) => ({ B: v, se: se[i], beta: i ? v * sd(Xcols[i - 1]) / sy : null, t: t[i], sig: tTwoTail(t[i], dfr) }));
+    coef.slice(1).forEach((c, j) => { if (k > 1) { const others = Xcols.filter((_, m) => m !== j), r2 = ols(Xcols[j], others).R2; c.tol = 1 - r2; c.vif = 1 / (1 - r2); } else { c.tol = 1; c.vif = 1; } });
+    let dw = 0; for (let i = 1; i < n; i++) dw += (res[i] - res[i - 1]) ** 2; dw /= sse;
+    const R2 = ssr / sst, F = (ssr / k) / mse;
+    return { n, k, R: Math.sqrt(R2), R2, adjR2: 1 - (1 - R2) * (n - 1) / dfr, see: Math.sqrt(mse), dw, ssr, sse, sst, dfr, mse, F, Fsig: fSig(F, k, dfr), coef }; }
+
+  // ---------- group comparisons ----------
+  function oneway(groups) { const all = groups.flat(), gm = mean(all), N = all.length, g = groups.length;
+    const ssb = sum(groups.map(x => x.length * (mean(x) - gm) ** 2)), ssw = sum(groups.map(x => sum(x.map(v => (v - mean(x)) ** 2))));
+    const dfb = g - 1, dfw = N - g, F = (ssb / dfb) / (ssw / dfw); return { ssb, ssw, dfb, dfw, msb: ssb / dfb, msw: ssw / dfw, F, sig: fSig(F, dfb, dfw) }; }
+  function levene(groups) { const dev = groups.map(x => { const m = mean(x); return x.map(v => Math.abs(v - m)); }); const a = oneway(dev); return { F: a.F, df1: a.dfb, df2: a.dfw, sig: a.sig }; }
+  function ttest(a, b) { const n1 = a.length, n2 = b.length, m1 = mean(a), m2 = mean(b), v1 = variance(a), v2 = variance(b), lev = levene([a, b]);
+    const sp = ((n1 - 1) * v1 + (n2 - 1) * v2) / (n1 + n2 - 2), tP = (m1 - m2) / Math.sqrt(sp * (1 / n1 + 1 / n2)), dfP = n1 + n2 - 2;
+    const se2 = v1 / n1 + v2 / n2, tW = (m1 - m2) / Math.sqrt(se2), dfW = se2 ** 2 / ((v1 / n1) ** 2 / (n1 - 1) + (v2 / n2) ** 2 / (n2 - 1));
+    return { lev, pooled: { t: tP, df: dfP, sig: tTwoTail(tP, dfP) }, welch: { t: tW, df: dfW, sig: tTwoTail(tW, dfW) }, md: m1 - m2 }; }
+
+  return { sum, mean, variance, sd, col, rowMeans, skew, kurt, pearson, corrMatrix, tTwoTail, fSig, chiSig, inverse, jacobiEigen, alpha, reliability, kmoBartlett, pca, crAve, htmt, ols, oneway, levene, ttest };
+})();
+if (typeof module !== "undefined") module.exports = ST;
+
+/* StatLab · Questionnaire Pilot Report — app
+   Created by Nitish Tyagi · Powered by NT Pharma Tech */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const LIKERT = { "strongly disagree": 1, "disagree": 2, "neutral": 3, "neither agree nor disagree": 3, "undecided": 3, "agree": 4, "strongly agree": 5 };
+const LIK_LABELS = ["Strongly disagree", "Disagree", "Neutral", "Agree", "Strongly agree"];
+const S = { file: "", headers: [], rows: [], cols: [], sections: [], vars: [], result: null };
+
+/* ---------- reading files ---------- */
+function parseCSV(text) {
+  const rows = []; let row = [], f = "", q = false;
+  for (let i = 0; i < text.length; i++) { const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true; else if (c === ",") { row.push(f); f = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(f); rows.push(row); row = []; f = ""; }
+    else f += c; }
+  if (f !== "" || row.length) { row.push(f); rows.push(row); }
+  return rows.filter(r => r.some(x => String(x).trim() !== ""));
+}
+async function readFile(file) {
+  const n = file.name.toLowerCase();
+  if (n.endsWith(".csv")) return parseCSV(await file.text());
+  if (!window.XLSX) throw new Error("The Excel reader did not load. Check your internet connection, or save the sheet as CSV.");
+  const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+  return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "", raw: false }).filter(r => r.some(x => String(x).trim() !== ""));
+}
+
+/* ---------- detecting columns ---------- */
+const clean = v => String(v ?? "").trim().replace(/\s+/g, " ");
+function likertValue(v) { const s = clean(v).toLowerCase(); if (s in LIKERT) return LIKERT[s]; if (/^[1-5]$/.test(s)) return +s; return null; }
+function detect(headers, rows) {
+  const cols = headers.map((h, j) => {
+    const vals = rows.map(r => clean(r[j])), filled = vals.filter(v => v !== ""), uniq = [...new Set(filled)];
+    const lik = filled.filter(v => likertValue(v) !== null).length, wordy = filled.some(v => /[a-z]/i.test(v));
+    const c = { j, header: clean(headers[j]) || "Column " + (j + 1), uniq, filled: filled.length };
+    if (/e-?mail/i.test(c.header)) c.type = "email";
+    else if (/timestamp|date|time stamp/i.test(c.header) && uniq.length > 12) c.type = "ignore";
+    else if (filled.length === 0 || uniq.length <= 1) c.type = "empty";
+    else if (filled.length && lik / filled.length >= 0.9 && (wordy || uniq.length <= 5)) c.type = "likert";
+    else if (uniq.length <= 15) c.type = "category";
+    else c.type = "ignore";
+    return c; });
+  // sections: a "Section X" heading inside the header, or numbering that starts again
+  let sec = -1, prev = Infinity; const sections = [];
+  const nextLetter = () => { const used = new Set(sections.map(s => s.letter)); let c = 66; while (used.has(String.fromCharCode(c))) c++; return String.fromCharCode(c); };
+  cols.filter(c => c.type === "likert").forEach((c, i) => {
+    const lines = String(headers[c.j] ?? "").split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+    const qline = lines[lines.length - 1] || c.header;
+    const mk = lines.slice(0, -1).map(l => l.match(/^section\s*[-–:.]?\s*([a-z0-9]{1,3})\b/i)).find(Boolean);
+    const m = qline.match(/^\s*(?:q\s*\.?\s*)?(\d+)\s*[.)\-:]?\s*/i), num = m ? +m[1] : null;
+    if (mk) { const L2 = mk[1].toUpperCase(), ti = lines.findIndex(l => /^section/i.test(l)), title = lines.slice(ti + 1, -1).join(" ").replace(/\s*\((questionnaires?|questions?)\)\.?\s*$/i, "").replace(/\.$/, "");
+      if (!sections.length || sections[sec].letter !== L2) { sec++; sections.push({ letter: L2, name: title || "Section " + L2 }); } }
+    else if (sec < 0 || (num !== null && num <= prev)) { sec++; const L2 = nextLetter(); sections.push({ letter: L2, name: "Section " + L2 }); }
+    prev = num ?? prev + 1;
+    c.section = sec; c.num = num ?? (i + 1); c.code = sections[sec].letter + c.num;
+    c.text = clean(qline.replace(/^\s*(?:q\s*\.?\s*)?\d+\s*[.)\-:]?\s*/i, ""));
+  });
+  // headers that are already item codes (INF1, PD3): keep them and group by prefix
+  const isCode = c => /^[A-Za-z_]{1,8}\d{1,3}$/.test(c.header);
+  let LK = cols.filter(c => c.type === "likert");
+  if (LK.filter(isCode).length >= 3 && LK.filter(isCode).length >= LK.length / 2) { LK.filter(c => !isCode(c)).forEach(c => { c.type = "category"; }); LK = LK.filter(isCode); sections.length = 0; const idx = {};
+    LK.forEach(c => { const pre = c.header.match(/^[A-Za-z_]+/)[0].toUpperCase(); if (!(pre in idx)) { idx[pre] = sections.length; sections.push({ letter: pre, name: pre }); }
+      c.section = idx[pre]; c.num = +c.header.match(/\d+$/)[0]; c.code = c.header.toUpperCase(); c.text = c.header; }); }
+  const codes = new Set(); cols.filter(c => c.type === "likert").forEach(c => { let k = c.code, n = 2; while (codes.has(k)) k = c.code + "_" + n++; c.code = k; codes.add(k); });
+  return { cols, sections };
+}
+
+/* ---------- setup screen ---------- */
+function opt(v, t, sel) { return `<option value="${esc(v)}"${sel ? " selected" : ""}>${esc(t)}</option>`; }
+function renderSetup() {
+  const L = S.cols.filter(c => c.type === "likert"), cats = S.cols.filter(c => c.type === "category");
+  $("detectNote").textContent = `${S.rows.length} responses · ${L.length} rating-scale questions in ${S.sections.length} section(s) · ${cats.length} other questions (e.g. age, gender)`;
+  // sections
+  $("secList").innerHTML = S.sections.map((s, i) => `<label class="inl">${esc(s.letter)} <input data-sec="${i}" value="${esc(s.name)}" aria-label="Name of section ${esc(s.letter)}"></label>`).join("");
+  $("secList").querySelectorAll("input").forEach(inp => inp.oninput = () => { S.sections[+inp.dataset.sec].name = inp.value; });
+  // variables
+  $("varList").innerHTML = S.vars.map((v, i) => `<div class="vrow"><input data-v="${i}" value="${esc(v.name)}" aria-label="Variable name"><select data-vr="${i}" aria-label="Role">${opt("IV", "Independent (IV)", v.role === "IV")}${opt("DV", "Dependent (DV)", v.role === "DV")}</select><button class="sm" data-del="${i}" aria-label="Remove variable">✕</button></div>`).join("");
+  $("varList").querySelectorAll("[data-v]").forEach(inp => inp.oninput = () => { S.vars[+inp.dataset.v].name = inp.value; renderItems(); });
+  $("varList").querySelectorAll("[data-vr]").forEach(sel => sel.onchange = () => { S.vars[+sel.dataset.vr].role = sel.value; });
+  $("varList").querySelectorAll("[data-del]").forEach(b => b.onclick = () => { const i = +b.dataset.del; S.vars.splice(i, 1); L.forEach(c => { if (c.v === i) c.v = -1; else if (c.v > i) c.v--; }); renderSetup(); });
+  renderItems();
+  // cleaning
+  const catOpts = sel => opt("", "— none —", !sel) + cats.map(c => opt(c.j, c.header, String(sel) === String(c.j))).join("");
+  const scr = cats.find(c => /do you use|screen|are you a user/i.test(c.header));
+  if (S.screenCol === undefined) S.screenCol = scr ? scr.j : "";
+  $("screenCol").innerHTML = catOpts(S.screenCol); renderScreenVals();
+  const em = S.cols.find(c => c.type === "email"); $("dupNote").textContent = em ? `Uses the column "${em.header}".` : "No email column found, so duplicates can't be checked.";
+  $("dup").disabled = !em; if (!em) $("dup").checked = false;
+  // tidy labels
+  $("relCol").innerHTML = opt("", "— choose a question —", true) + cats.map(c => opt(c.j, c.header + (c.uniq.some(u => /^option \d+$/i.test(u)) ? "  ⚠ unlabelled option" : ""), false)).join("");
+  $("relVals").innerHTML = "";
+  // groups
+  const g1 = cats.find(c => /gender|sex/i.test(c.header)), g2 = cats.find(c => /time|hours|how long/i.test(c.header));
+  $("grp1").innerHTML = catOpts(g1 ? g1.j : ""); $("grp2").innerHTML = catOpts(g2 ? g2.j : "");
+  $("setup").hidden = false;
+}
+function renderScreenVals() {
+  const c = S.cols.find(x => String(x.j) === String($("screenCol").value));
+  $("screenVals").innerHTML = c ? c.uniq.map(u => `<label class="inl"><input type="checkbox" value="${esc(u)}"${/^no$/i.test(u) ? " checked" : ""}> ${esc(u)}</label>`).join("") : "";
+}
+function renderItems() {
+  const L = S.cols.filter(c => c.type === "likert");
+  $("itemTable").innerHTML = `<thead><tr><th>Code</th><th>Statement</th><th>Section</th><th>Use in analysis as</th></tr></thead><tbody>` +
+    L.map(c => `<tr><td>${esc(c.code)}</td><td class="st">${esc(c.text)}</td><td><select data-sec-item="${c.j}" aria-label="Section of ${esc(c.code)}">${S.sections.map((x, i) => opt(i, x.letter, c.section === i)).join("")}${opt(-1, "Not a rating question", false)}</select></td><td><select data-item="${c.j}" aria-label="Variable for ${esc(c.code)}">${opt(-1, "— not used —", c.v === -1)}${S.vars.map((v, i) => opt(i, v.name || "Variable " + (i + 1), c.v === i)).join("")}</select></td></tr>`).join("") + "</tbody>";
+  $("itemTable").querySelectorAll("[data-item]").forEach(sel => sel.onchange = () => { S.cols.find(c => c.j === +sel.dataset.item).v = +sel.value; });
+  $("itemTable").querySelectorAll("[data-sec-item]").forEach(sel => sel.onchange = () => { const c = S.cols.find(x => x.j === +sel.dataset.secItem);
+    if (+sel.value === -1) { c.type = "category"; c.v = -1; renderSetup(); } else { c.section = +sel.value; c.code = S.sections[c.section].letter + c.num; renderItems(); } });
+}
+$("relCol").onchange = () => { const j = $("relCol").value, c = S.cols.find(x => String(x.j) === j); S.relabel = S.relabel || {};
+  if (!c) { $("relVals").innerHTML = ""; return; } const rl = S.relabel[c.j] = S.relabel[c.j] || {};
+  const cnt = {}; S.rows.forEach(r => { const v = clean(r[c.j]); if (v) cnt[v] = (cnt[v] || 0) + 1; });
+  $("relVals").innerHTML = `<table><thead><tr><th>Answer in the file</th><th>N</th><th>Use this label</th></tr></thead><tbody>${Object.entries(cnt).map(([v, n]) => `<tr><td>${esc(v)}${/^option \d+$/i.test(v) ? " ⚠" : ""}</td><td class="n">${n}</td><td><input data-orig="${esc(v)}" value="${esc(rl[v] ?? v)}" aria-label="New label for ${esc(v)}"></td></tr>`).join("")}</tbody></table>`;
+  $("relVals").querySelectorAll("input").forEach(inp => inp.oninput = () => { rl[inp.dataset.orig] = inp.value; }); };
+$("screenCol").onchange = () => { S.screenCol = $("screenCol").value; renderScreenVals(); };
+$("addVar").onclick = () => { S.vars.push({ name: "Variable " + (S.vars.length + 1), role: "IV" }); renderSetup(); };
+
+/* ---------- upload ---------- */
+$("pick").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return; e.target.value = "";
+  status("Reading " + f.name + "…");
+  try {
+    const all = await readFile(f); if (all.length < 6) throw new Error("The file needs a header row and at least 5 responses.");
+    S.file = f.name; S.headers = all[0]; S.rows = all.slice(1).map(r => S.headers.map((_, j) => r[j] ?? ""));
+    const d = detect(S.headers, S.rows); S.cols = d.cols; S.sections = d.sections; S.screenCol = undefined;
+    if (!S.sections.length) throw new Error("No rating-scale questions (Strongly disagree … Strongly agree, or 1–5) were found.");
+    S.vars = S.sections.map((s, i) => ({ name: s.name, role: i === S.sections.length - 1 && S.sections.length > 1 ? "DV" : "IV" }));
+    S.cols.filter(c => c.type === "likert").forEach(c => c.v = c.section);
+    if (!$("title").value) $("title").value = f.name.replace(/\.(xlsx|xls|csv)$/i, "").replace(/[_-]+/g, " ");
+    renderSetup(); $("results").hidden = true; status("File read. Check the setup below, then press Run analysis.");
+  } catch (err) { status(err.message, true); }
+};
+function status(t, err) { $("status").textContent = t; $("status").className = err ? "err" : ""; }
+
+/* ---------- running the analysis ---------- */
+$("run").onclick = () => { try { status("Running…"); S.result = analyse(); renderResults(S.result); status("Done. Download the report, slides or cleaned data below."); } catch (e) { console.error(e); status("Could not run: " + e.message, true); } };
+
+function analyse() {
+  const L = S.cols.filter(c => c.type === "likert"), cats = S.cols.filter(c => c.type === "category"), em = S.cols.find(c => c.type === "email");
+  const vars = S.vars.map((v, i) => ({ ...v, i, items: L.filter(c => c.v === i) })).filter(v => v.items.length >= 2);
+  if (!vars.length) throw new Error("Give at least one variable two or more questions.");
+  const dv = vars.find(v => v.role === "DV"), ivs = vars.filter(v => v.role === "IV");
+  // tidy category labels (case/space variants merged)
+  const canon = {}; cats.forEach(c => { const m = {}, rl = (S.relabel || {})[c.j] || {}; S.rows.forEach(r => { const v = clean(r[c.j]), k = v.toLowerCase(); if (v && !(k in m)) m[k] = v; }); Object.keys(m).forEach(k => { const o = m[k]; if (rl[o] !== undefined && clean(rl[o]) !== "") m[k] = clean(rl[o]); }); const byLow = {}; Object.keys(m).forEach(k => { const lo = m[k].toLowerCase(); byLow[lo] = byLow[lo] || m[k]; m[k] = byLow[lo]; }); canon[c.j] = m; });
+  const recs = S.rows.map((r, i) => ({ id: "R" + String(i + 1).padStart(3, "0"), raw: r, lik: Object.fromEntries(L.map(c => [c.code, likertValue(r[c.j])])),
+    cat: Object.fromEntries(cats.map(c => [c.j, canon[c.j][clean(r[c.j]).toLowerCase()] || ""])), email: em ? clean(r[em.j]).toLowerCase() : "" }));
+  const log = [["Responses received", recs.length]], why = {}; const nRel = Object.values(S.relabel || {}).reduce((a, o) => a + Object.entries(o).filter(([k, v]) => clean(v) && clean(v) !== k).length, 0);
+  const screenVals = [...$("screenVals").querySelectorAll("input:checked")].map(x => x.value.toLowerCase());
+  if ($("screenCol").value !== "" && screenVals.length) { let n = 0; recs.forEach(r => { if (!why[r.id] && screenVals.includes(clean(r.raw[+$("screenCol").value]).toLowerCase())) { why[r.id] = "Screened out (" + clean(r.raw[+$("screenCol").value]) + ")"; n++; } }); log.push(["Removed: screening question (" + S.cols.find(c => c.j === +$("screenCol").value).header + ")", n]); }
+  if ($("dup").checked && em) { const seen = new Set(); let n = 0; recs.forEach(r => { if (!r.email || why[r.id]) return; if (seen.has(r.email)) { why[r.id] = "Duplicate submission"; n++; } else seen.add(r.email); }); log.push(["Removed: duplicate submission (same email; first kept)", n]); }
+  const used = vars.flatMap(v => v.items.map(c => c.code));
+  { let n = 0; recs.forEach(r => { if (!why[r.id] && used.some(k => r.lik[k] === null)) { why[r.id] = "Missing rating answer"; n++; } }); if (n) log.push(["Removed: missing rating answers", n]); }
+  if ($("straight").checked) { const allL = L.map(c => c.code); let n = 0; recs.forEach(r => { if (why[r.id]) return; const v = allL.map(k => r.lik[k]).filter(x => x !== null); if (v.length >= 5 && new Set(v).size === 1) { why[r.id] = "Same answer to every statement"; n++; } }); log.push(["Removed: same answer to all " + L.length + " statements (careless responding)", n]); }
+  const D = recs.filter(r => !why[r.id]), n = D.length; log.push(["Valid cases analysed", n]);
+  const relog = Object.entries(S.relabel || {}).flatMap(([j, o]) => Object.entries(o).filter(([k, v]) => clean(v) && clean(v) !== k).map(([k, v]) => [S.cols.find(c => c.j === +j).header, k, clean(v)]));
+  if (n < 10) throw new Error("Only " + n + " valid responses left after cleaning — too few to analyse.");
+  const M = codes => D.map(r => codes.map(k => r.lik[k]));
+  // frequencies
+  const freq = cats.filter(c => c.j !== +$("screenCol").value || true).map(c => { const cnt = {}; D.forEach(r => { const v = r.cat[c.j] || "(blank)"; cnt[v] = (cnt[v] || 0) + 1; });
+    return { name: c.header, rows: orderRows(Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, v, v / n * 100])) }; });
+  // reliability per section, per variable
+  const secRel = S.sections.map((s, i) => { const it = L.filter(c => c.section === i); return it.length >= 2 ? { ...s, rel: ST.reliability(M(it.map(c => c.code)), it.map(c => c.code)), items: it } : null; }).filter(Boolean);
+  const allRel = L.length >= 2 ? ST.reliability(M(L.map(c => c.code)), L.map(c => c.code)) : null;
+  const varRel = vars.map(v => ({ v, rel: ST.reliability(M(v.items.map(c => c.code)), v.items.map(c => c.code)) }));
+  // validity
+  const kb = used.length >= 3 ? ST.kmoBartlett(M(used)) : null, pc = used.length >= 3 ? ST.pca(M(used)) : null;
+  const cr = vars.map(v => ({ v, ...ST.crAve(M(v.items.map(c => c.code))) }));
+  const ht = []; for (let a = 0; a < vars.length; a++) for (let b = a + 1; b < vars.length; b++) ht.push({ a: vars[a], b: vars[b], v: ST.htmt(M(vars[a].items.map(c => c.code)), M(vars[b].items.map(c => c.code))) });
+  // scores
+  const score = {}; vars.forEach(v => { score[v.i] = ST.rowMeans(M(v.items.map(c => c.code))); });
+  const desc = vars.map(v => { const x = score[v.i]; return { v, n, min: Math.min(...x), max: Math.max(...x), mean: ST.mean(x), sd: ST.sd(x), skew: ST.skew(x), kurt: ST.kurt(x) }; });
+  const corr = vars.map(a => vars.map(b => { const r = ST.pearson(score[a.i], score[b.i]); return { r, sig: a === b ? null : ST.tTwoTail(r * Math.sqrt((n - 2) / (1 - r * r)), n - 2) }; }));
+  const reg = dv && ivs.length ? ST.ols(score[dv.i], ivs.map(v => score[v.i])) : null;
+  // group comparisons on DV (or first variable)
+  const target = dv || vars[0], groups = [];
+  [$("grp1").value, $("grp2").value].filter(x => x !== "").forEach(j => { const c = S.cols.find(x => x.j === +j); const byG = {};
+    D.forEach((r, k) => { const g = r.cat[c.j]; if (g) (byG[g] = byG[g] || []).push(score[target.i][k]); });
+    const gs = orderRows(Object.entries(byG).filter(([, x]) => x.length >= 2));
+    if (gs.length === 2) { const t = ST.ttest(gs[0][1], gs[1][1]); groups.push({ type: "t", name: c.header, gs: gs.map(([g, x]) => ({ g, n: x.length, mean: ST.mean(x), sd: ST.sd(x) })), t }); }
+    else if (gs.length > 2) { const a = ST.oneway(gs.map(x => x[1])); groups.push({ type: "anova", name: c.header, gs: gs.map(([g, x]) => ({ g, n: x.length, mean: ST.mean(x), sd: ST.sd(x) })), a }); } });
+  // hypotheses
+  const hyp = []; let h = 1;
+  if (reg) ivs.forEach((v, k) => { const c = reg.coef[k + 1]; hyp.push({ no: "H" + h++, text: `${v.name} has a significant effect on ${dv.name.toLowerCase()}.`, test: "Regression", ok: c.sig < 0.05 && c.B > 0 }); });
+  groups.forEach(g => { const sig = g.type === "t" ? (g.t.lev.sig > 0.05 ? g.t.pooled.sig : g.t.welch.sig) : g.a.sig;
+    hyp.push({ no: "H" + h++, text: `${target.name} differs significantly by ${g.name.replace(/[?:]/g, "").toLowerCase()}.`, test: g.type === "t" ? "t-test" : "ANOVA", ok: sig < 0.05 }); });
+  // recommendations
+  const rec = [];
+  secRel.forEach(s => { const w = s.rel.itemTotal.filter(x => x.citc < 0.3); if (w.length) rec.push(`${s.name}: revise or remove ${w.map(x => x.code).join(", ")} (corrected item-total correlation below .30).`); if (s.rel.alpha < 0.7) rec.push(`${s.name}: Cronbach's alpha is ${f3(s.rel.alpha)}, below .70 — rewrite unclear items.`); });
+  if (kb && kb.kmo < 0.6) rec.push(`KMO is ${f3(kb.kmo)}: add more respondents before running factor analysis.`);
+  ht.filter(x => x.v > 0.9).forEach(x => rec.push(`${x.a.name} and ${x.b.name} overlap (HTMT ${f3(x.v)}): reword items so each measures only its own concept.`));
+  if (cr.some(x => x.AVE < 0.5)) rec.push("AVE is below .50 for " + cr.filter(x => x.AVE < 0.5).map(x => x.v.name).join(", ") + ": strengthen items that load weakly.");
+  const rm = log.filter(x => /^Removed/.test(x[0]) && x[1] > 0); if (rm.length) rec.push("Keep the screening and quality checks in the main survey (" + rm.map(x => x[0].replace("Removed: ", "")).join("; ") + ").");
+  cats.forEach(c => { const bad = [...new Set(D.map(r => r.cat[c.j]).filter(v => /^option \d+$/i.test(v)))]; if (bad.length) rec.push(`In the form, give a real label to "${bad.join(", ")}" in "${c.header}".`); });
+  rec.push(`Collect at least 385 responses for the main study (Cochran's formula, 95% confidence, ±5% margin); the pilot has ${n}.`);
+  return { relog, title: $("title").value || "Questionnaire pilot study", place: $("place").value, file: S.file, n, log, why, recs, D, L, cats, vars, dv, ivs, freq, secRel, allRel, varRel, kb, pc, used, cr, ht, desc, corr, reg, groups, target, hyp, rec, score, date: new Date() };
+}
+const f3 = x => x === null || x === undefined || isNaN(x) ? "" : (Math.abs(x) < 1 ? Number(x).toFixed(3).replace(/^(-?)0\./, "$1.") : Number(x).toFixed(3));
+const f2 = x => Number(x).toFixed(2);
+const sig3 = p => p < 0.0005 ? ".000" : f3(p);
+function ordKey(label) { const s = String(label).toLowerCase().replace(/,/g, ""); if (/^0\s*[-–]\s*0$|no income|^none$|^nil$/.test(s)) return -1; const m = s.match(/\d+(\.\d+)?/); if (!m) return null; let k = +m[0]; if (/less|below|under|up to|upto/.test(s)) k -= 0.5; if (/more|above|over|and above|\+/.test(s)) k += 0.5; return k; }
+function orderRows(rows) { const keys = rows.map(r => ordKey(r[0])); return keys.every(k => k !== null) ? rows.map((r, i) => [r, keys[i]]).sort((a, b) => a[1] - b[1]).map(x => x[0]) : rows; }
+const verdict = a => a >= 0.9 ? "excellent" : a >= 0.8 ? "good" : a >= 0.7 ? "acceptable" : "below .70";
+
+/* ---------- results on screen ---------- */
+function tbl(head, rows, cls = "") { return `<div class="scroll"><table class="sp ${cls}"><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td${i ? ' class="n"' : ""}>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`; }
+function renderResults(R) {
+  const h = [];
+  h.push(`<div class="cards"><div class="card"><b>${R.n}</b><span>valid responses (of ${R.log[0][1]})</span></div>`,
+    R.allRel ? `<div class="card"><b>${f3(R.allRel.alpha)}</b><span>Cronbach's alpha, all ${R.allRel.k} items</span></div>` : "",
+    R.kb ? `<div class="card"><b>${f3(R.kb.kmo)}</b><span>KMO sampling adequacy</span></div>` : "",
+    R.reg ? `<div class="card"><b>${(R.reg.R2 * 100).toFixed(1)}%</b><span>of ${esc(R.dv.name)} explained (R²)</span></div>` : "", `</div>`);
+  h.push(`<h3>Data cleaning</h3>`, tbl(["Step", "N"], R.log));
+  h.push(`<h3>Cronbach's alpha by section</h3>`, tbl(["Section", "Items", "Cronbach's Alpha", "Based on Standardized Items", "Verdict"], R.secRel.map(s => [s.name, s.rel.k, f3(s.rel.alpha), f3(s.rel.alphaStd), verdict(s.rel.alpha)])));
+  R.secRel.forEach(s => h.push(`<h4>Item-Total Statistics — ${esc(s.name)}</h4>`, tbl(["Item", "Scale Mean if Item Deleted", "Scale Variance if Item Deleted", "Corrected Item-Total Correlation", "Cronbach's Alpha if Item Deleted"], s.rel.itemTotal.map(x => [x.code + (x.citc < 0.3 ? " ⚠" : ""), f2(x.scaleMean), f2(x.scaleVar), f3(x.citc), f3(x.alphaDel)]))));
+  h.push(`<h3>Variables used for analysis</h3>`, tbl(["Variable", "Role", "Items", "Cronbach's Alpha", "CR", "AVE"], R.varRel.map((x, i) => [x.v.name, x.v.role, x.v.items.map(c => c.code).join(", "), f3(x.rel.alpha), f3(R.cr[i].CR), f3(R.cr[i].AVE)])));
+  if (R.kb) h.push(`<h3>KMO and Bartlett's Test</h3>`, tbl(["Test", "Value"], [["Kaiser-Meyer-Olkin", f3(R.kb.kmo)], ["Bartlett's Chi-Square", R.kb.chi.toFixed(3)], ["df", R.kb.df], ["Sig.", sig3(R.kb.sig)]]));
+  if (R.ht.length) h.push(`<h3>HTMT (discriminant validity)</h3>`, tbl(["Pair", "HTMT", "Verdict"], R.ht.map(x => [x.a.name + " – " + x.b.name, f3(x.v), x.v < 0.85 ? "distinct" : x.v < 0.9 ? "distinct (lenient)" : "overlap"])));
+  if (R.reg) h.push(`<h3>Regression: ${esc(R.dv.name)}</h3>`, tbl(["Predictor", "B", "Std. Error", "Beta", "t", "Sig.", "VIF"], R.reg.coef.map((c, i) => [i ? R.ivs[i - 1].name : "(Constant)", f3(c.B), f3(c.se), c.beta === null ? "" : f3(c.beta), f3(c.t), sig3(c.sig), i ? f3(c.vif) : ""])),
+    `<p>R² = ${f3(R.reg.R2)}, adjusted R² = ${f3(R.reg.adjR2)}, F(${R.reg.k}, ${R.reg.dfr}) = ${R.reg.F.toFixed(2)}, p ${R.reg.Fsig < 0.001 ? "< .001" : "= " + f3(R.reg.Fsig)}.</p>`);
+  h.push(`<h3>Hypotheses</h3>`, tbl(["No.", "Hypothesis", "Test", "Result"], R.hyp.map(x => [x.no, x.text, x.test, x.ok ? "Supported" : "Not supported"])));
+  h.push(`<h3>Recommendations</h3><ol>${R.rec.map(x => `<li>${esc(x)}</li>`).join("")}</ol>`);
+  $("resBody").innerHTML = h.join(""); $("results").hidden = false; $("results").scrollIntoView({ behavior: "smooth" });
+}
+
+/* ---------- downloads ---------- */
+function save(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
+const baseName = () => (S.result.title || "Pilot study").replace(/[^\p{L}\p{N} _-]/gu, "").slice(0, 60).trim();
+$("dlDoc").onclick = async () => { try { if (!window.docx) throw new Error("Word library did not load"); status("Making the Word report…"); save(await buildDocx(S.result), baseName() + " - Pilot Report (SPSS).docx"); status("Word report downloaded."); } catch (e) { console.error(e); status("Word report failed: " + e.message, true); } };
+$("dlPpt").onclick = async () => { try { if (!window.PptxGenJS) throw new Error("PowerPoint library did not load"); status("Making the slides…"); save(await buildPptx(S.result), baseName() + " - Pilot Presentation.pptx"); status("Slides downloaded."); } catch (e) { console.error(e); status("Slides failed: " + e.message, true); } };
+$("dlXls").onclick = () => { try { if (!window.XLSX) throw new Error("Excel library did not load"); save(buildXlsx(S.result), baseName() + " - Cleaned Dataset.xlsx"); status("Cleaned dataset downloaded."); } catch (e) { console.error(e); status("Excel failed: " + e.message, true); } };
+$("dlCsv").onclick = () => { const R = S.result, codes = R.L.map(c => c.code), cats = R.cats;
+  const head = ["RespID", ...cats.map(c => c.header), ...codes], lines = [head];
+  const maps = cats.map(c => { const vals = [...new Set(R.D.map(r => r.cat[c.j]).filter(Boolean))].sort(); return Object.fromEntries(vals.map((v, i) => [v, i + 1])); });
+  R.D.forEach(r => lines.push([r.id, ...cats.map((c, i) => maps[i][r.cat[c.j]] ?? ""), ...codes.map(k => r.lik[k] ?? "")]));
+  save(new Blob([lines.map(l => l.map(x => /[",\n]/.test(String(x)) ? '"' + String(x).replace(/"/g, '""') + '"' : x).join(",")).join("\n")], { type: "text/csv" }), baseName() + " - SPSS.csv"); };
+
+/* StatLab · SPSS-style Word report */
+async function buildDocx(R) {
+  const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, HeadingLevel, ShadingType, BorderStyle, Footer, PageNumber, LevelFormat } = window.docx;
+  const W = 9026, body = [];
+  const P = (t, o = {}) => new Paragraph({ spacing: { after: o.after ?? 100, before: o.before ?? 0 }, keepNext: o.keepNext, children: [].concat(t).map(x => typeof x === "string" ? new TextRun({ text: x, bold: o.bold, italics: o.it, size: o.size, color: o.color }) : x) });
+  const H1 = t => new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun(t)] });
+  const H2 = t => new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun(t)] });
+  const TT = t => P([new TextRun({ text: t, bold: true, size: 20 })], { before: 140, after: 60, keepNext: true });
+  const bl = { style: BorderStyle.SINGLE, size: 4, color: "A6A6A6" };
+  const cell = (t, w, o = {}) => new TableCell({ width: { size: w, type: WidthType.DXA }, borders: { top: bl, bottom: bl, left: bl, right: bl }, columnSpan: o.span,
+    shading: o.fill ? { type: ShadingType.CLEAR, fill: o.fill, color: "auto" } : undefined, margins: { top: 30, bottom: 30, left: 70, right: 70 },
+    children: [new Paragraph({ alignment: o.align, children: [new TextRun({ text: String(t ?? ""), bold: o.bold, size: 18 })] })] });
+  function T(cols, rows, o = {}) { const tw = cols.reduce((a, b) => a + b), sc = W / tw, cw = cols.map(c => Math.round(c * sc)); cw[cw.length - 1] += W - cw.reduce((a, b) => a + b);
+    return new Table({ width: { size: W, type: WidthType.DXA }, columnWidths: cw, rows: rows.map((r, ri) => new TableRow({ tableHeader: ri === 0 && o.hr !== 0, cantSplit: true,
+      children: r.map((c, ci) => { const isH = ri === 0 && o.hr !== 0; return cell(c, cw[ci], { bold: isH, fill: isH ? "DCE6F1" : (o.hl && o.hl(ri, ci) ? "FFF2CC" : (ci === 0 && o.labelFill ? "F2F2F2" : undefined)), align: (ci > 0 || isH) && !(o.left || []).includes(ci) ? AlignmentType.CENTER : undefined }); }) })) }); }
+  const stmt = code => (R.L.find(c => c.code === code) || {}).text || "";
+  const short = s => s.length > 70 ? s.slice(0, 68) + "…" : s;
+  const p3 = p => p < 0.001 ? "< .001" : "= " + f3(p);
+
+  body.push(P([new TextRun({ text: "PILOT STUDY REPORT", bold: true, size: 22, color: "1F3864" })], { after: 60 }),
+    P([new TextRun({ text: R.title, bold: true, size: 34 })], { after: 80 }),
+    P([new TextRun({ text: [R.place, `${R.n} valid responses`, "Analysis in SPSS format", R.date.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })].filter(Boolean).join(" · "), size: 21, color: "404040" })], { after: 200 }),
+    H1("1. Purpose of the pilot test"),
+    P("A pilot test checks whether the questionnaire works before the main survey: whether each scale is reliable (Cronbach's alpha), whether the items measure what they are meant to measure (validity), and whether the planned analysis gives sensible results. This report presents the results in the same tables SPSS produces."),
+    H1("2. Method and data cleaning"),
+    TT("Case Processing Summary"),
+    T([5500, 1750, 1750], [["", "N", "%"], ...R.log.map(r => [r[0], r[1], (r[1] / R.log[0][1] * 100).toFixed(1)])], { left: [0], labelFill: true }),
+    P("Answers were coded Strongly disagree = 1, Disagree = 2, Neutral = 3, Agree = 4, Strongly agree = 5. Variants of the same category label (different capitals or spaces) were merged. No respondent's answers were changed.", { before: 80, size: 20 }),
+    TT("Variables used for analysis"),
+    T([2600, 1000, 5400], [["Variable", "Role", "Items"], ...R.vars.map(v => [v.name, v.role, v.items.map(c => c.code).join(", ") + ` (${v.items.length} items)`])], { left: [0, 2], labelFill: true }),
+    ...(R.relog.length ? [TT("Answer labels tidied"), T([3600, 2700, 2700], [["Question", "Answer in the file", "Label used"], ...R.relog], { left: [0, 1, 2] })] : []));
+  if (R.freq.length) { body.push(H1("3. Profile of respondents (Frequencies)"));
+    const fr = [["Variable", "Category", "Frequency", "Percent"]]; R.freq.forEach(f => f.rows.forEach((r, i) => fr.push([i ? "" : f.name, r[0], r[1], r[2].toFixed(1)])));
+    body.push(T([3000, 3200, 1400, 1400], fr, { left: [0, 1] })); }
+  body.push(H1("4. Reliability analysis"), P("Cronbach's alpha was calculated separately for each section of the questionnaire, then for the variables used in hypothesis testing. A value of .70 or more is acceptable, .80 or more good and .90 or more excellent (Nunnally, 1978; George & Mallery, 2010)."));
+  R.secRel.forEach((s, si) => { const q = s.rel, it = q.itemTotal;
+    body.push(H2(`4.${si + 1} Cronbach's alpha: ${s.name}`),
+      TT("Reliability Statistics"), T([3000, 3000, 3000], [["Cronbach's Alpha", "Cronbach's Alpha Based on Standardized Items", "N of Items"], [f3(q.alpha), f3(q.alphaStd), q.k]]),
+      TT("Item Statistics"), T([800, 5200, 1000, 1000, 1000], [["Item", "Statement", "Mean", "Std. Deviation", "N"], ...q.items.map(x => [x.code, short(stmt(x.code)), f2(x.mean), f3(x.sd), x.n])], { left: [1] }),
+      TT("Scale Statistics"), T([2250, 2250, 2250, 2250], [["Mean", "Variance", "Std. Deviation", "N of Items"], [f2(q.scale.mean), q.scale.variance.toFixed(3), q.scale.sd.toFixed(3), q.k]]),
+      TT("Item-Total Statistics"), T([700, 3800, 1100, 1100, 1150, 1150], [["Item", "Statement", "Scale Mean if Item Deleted", "Scale Variance if Item Deleted", "Corrected Item-Total Correlation", "Cronbach's Alpha if Item Deleted"], ...it.map(x => [x.code, short(stmt(x.code)), f2(x.scaleMean), f2(x.scaleVar), f3(x.citc), f3(x.alphaDel)])], { left: [1], hl: ri => ri > 0 && it[ri - 1].citc < 0.3 }));
+    const weak = it.filter(x => x.citc < 0.3), lo = it.reduce((m, x) => x.citc < m.citc ? x : m), hi = it.reduce((m, x) => x.citc > m.citc ? x : m), up = it.filter(x => x.alphaDel > q.alpha + 0.005);
+    let t = `The ${q.k} items of ${s.name} have Cronbach's alpha = ${f3(q.alpha)} (${verdict(q.alpha)}). Corrected item-total correlations range from ${f3(lo.citc)} (${lo.code}) to ${f3(hi.citc)} (${hi.code}).`;
+    t += weak.length ? ` ${weak.map(x => x.code).join(", ")} ${weak.length > 1 ? "fall" : "falls"} below .30 and should be revised or removed.` : " All items are above .30.";
+    t += up.length ? ` Deleting ${up.map(x => `${x.code} (to ${f3(x.alphaDel)})`).join(", ")} would raise alpha.` : " No item would noticeably raise alpha if deleted.";
+    body.push(P(t, { before: 80 })); });
+  body.push(H2(`4.${R.secRel.length + 1} Reliability of the variables used for hypothesis testing`),
+    T([5000, 2000, 2000], [["Scale", "Cronbach's Alpha", "N of Items"], ...(R.allRel ? [["All rating items", f3(R.allRel.alpha), R.allRel.k]] : []), ...R.varRel.map(x => [x.v.name, f3(x.rel.alpha), x.rel.k])], { left: [0] }));
+  body.push(H1("5. Validity"));
+  if (R.kb) { body.push(TT("KMO and Bartlett's Test"), T([5500, 3500], [["Kaiser-Meyer-Olkin Measure of Sampling Adequacy", f3(R.kb.kmo)], ["Bartlett's Test of Sphericity — Approx. Chi-Square", R.kb.chi.toFixed(3)], ["df", R.kb.df], ["Sig.", sig3(R.kb.sig)]], { hr: 0, left: [0], labelFill: true }),
+      P(`KMO = ${f3(R.kb.kmo)} (${R.kb.kmo >= 0.9 ? "marvellous" : R.kb.kmo >= 0.8 ? "meritorious" : R.kb.kmo >= 0.7 ? "middling" : R.kb.kmo >= 0.6 ? "mediocre" : "unacceptable"}; Kaiser, 1974) and Bartlett's test ${R.kb.sig < 0.05 ? "is significant" : "is not significant"} (p ${p3(R.kb.sig)}), so the data ${R.kb.kmo >= 0.6 && R.kb.sig < 0.05 ? "are" : "are not"} suitable for factor analysis. The test uses the ${R.used.length} items assigned to variables.`, { before: 80 }));
+    const pc = R.pc, k = pc.k;
+    body.push(TT("Total Variance Explained"), T([900, 1000, 1000, 1000, 1000, 1000, 1000], [["Component", "Initial Total", "% of Variance", "Cumulative %", "Rotation Total", "% of Variance", "Cumulative %"], ...pc.tve.map((r, i) => [i + 1, r.total.toFixed(3), r.pct.toFixed(3), r.cum.toFixed(3), r.rot ? r.rot.total.toFixed(3) : "", r.rot ? r.rot.pct.toFixed(3) : "", r.rot ? r.rot.cum.toFixed(3) : ""])]),
+      P("Extraction Method: Principal Component Analysis.", { size: 16, it: true }),
+      P(`${k} component${k > 1 ? "s have" : " has"} an eigenvalue above 1, together explaining ${pc.tve[k - 1].cum.toFixed(1)}% of the variance${pc.tve[k - 1].cum >= 60 ? " (above the 60% benchmark)" : ""}.`, { before: 60 }),
+      TT("Rotated Component Matrix"), T([4000, ...Array(k).fill(Math.round(5000 / k))], [["Item", ...[...Array(k)].map((_, i) => String(i + 1))], ...R.used.map((code, i) => [code + " " + short(stmt(code)).slice(0, 40), ...pc.rotated[i].map(x => Math.abs(x) >= 0.4 ? f3(x) : "")])], { left: [0] }),
+      P("Extraction Method: Principal Component Analysis. Rotation Method: Varimax with Kaiser Normalization. Loadings below .40 suppressed.", { size: 16, it: true })); }
+  body.push(TT("Convergent validity: Composite Reliability and AVE"), T([3500, 1800, 1800, 1900], [["Construct", "Composite Reliability (CR)", "Average Variance Extracted (AVE)", "Verdict"], ...R.cr.map(x => [x.v.name, f3(x.CR), f3(x.AVE), (x.CR >= 0.7 ? "CR ok" : "CR low") + "; " + (x.AVE >= 0.5 ? "AVE ok" : "AVE low")])], { left: [0] }),
+    P("CR above .70 and AVE above .50 show convergent validity. When AVE is below .50 but CR is above .60, Fornell and Larcker (1981) still accept convergent validity as adequate.", { before: 60 }));
+  if (R.ht.length) body.push(TT("Discriminant validity: HTMT ratio"), T([5000, 2000, 2000], [["Pair of constructs", "HTMT", "Verdict"], ...R.ht.map(x => [x.a.name + " – " + x.b.name, f3(x.v), x.v < 0.85 ? "Distinct" : x.v < 0.9 ? "Distinct (lenient .90)" : "Not distinct"])], { left: [0], hl: (ri, ci) => ri > 0 && ci === 1 && R.ht[ri - 1].v >= 0.9 }),
+    P("Values below .85 (strict) or .90 (lenient) show discriminant validity (Henseler et al., 2015).", { before: 60 }));
+  body.push(H1("6. Descriptive statistics and normality"), TT("Descriptive Statistics"),
+    T([2600, 700, 800, 800, 900, 1100, 1050, 1050], [["Variable", "N", "Minimum", "Maximum", "Mean", "Std. Deviation", "Skewness", "Kurtosis"], ...R.desc.map(d => [d.v.name, d.n, f2(d.min), f2(d.max), d.mean.toFixed(3), f3(d.sd), f3(d.skew), f3(d.kurt)])], { left: [0] }),
+    P(R.desc.every(d => Math.abs(d.skew) <= 2 && Math.abs(d.kurt) <= 2) ? "Skewness and kurtosis are within ±2, so the scores are approximately normal (George & Mallery, 2010) and parametric tests are appropriate." : "Some skewness or kurtosis values are outside ±2; interpret parametric tests with care.", { before: 60 }));
+  if (R.vars.length > 1) { body.push(H1("7. Correlation"), TT("Correlations (Pearson)"),
+    T([3000, ...R.vars.map(() => Math.round(6000 / R.vars.length))], [["", ...R.vars.map(v => v.name)], ...R.vars.map((a, i) => [a.name, ...R.vars.map((b, j) => i === j ? "1" : f3(R.corr[i][j].r) + (R.corr[i][j].sig < 0.01 ? "**" : R.corr[i][j].sig < 0.05 ? "*" : ""))])], { left: [0] }),
+    P(`**. Correlation is significant at the 0.01 level (2-tailed). *. at the 0.05 level. N = ${R.n}.`, { size: 16, it: true })); }
+  if (R.reg) { const g = R.reg;
+    body.push(H1("8. Multiple regression"), P(`Dependent variable: ${R.dv.name}. Predictors: ${R.ivs.map(v => v.name).join(", ")} (Enter method).`),
+      TT("Model Summary"), T([1200, 1400, 1400, 2000, 2000, 1000], [["Model", "R", "R Square", "Adjusted R Square", "Std. Error of the Estimate", "Durbin-Watson"], ["1", f3(g.R), f3(g.R2), f3(g.adjR2), g.see.toFixed(5), g.dw.toFixed(3)]]),
+      TT("ANOVA"), T([1800, 1700, 1000, 1700, 1400, 1400], [["Model 1", "Sum of Squares", "df", "Mean Square", "F", "Sig."], ["Regression", g.ssr.toFixed(3), g.k, (g.ssr / g.k).toFixed(3), g.F.toFixed(3), sig3(g.Fsig)], ["Residual", g.sse.toFixed(3), g.dfr, g.mse.toFixed(3), "", ""], ["Total", g.sst.toFixed(3), g.n - 1, "", "", ""]], { left: [0] }),
+      TT("Coefficients"), T([2100, 900, 900, 1000, 900, 900, 1100, 1200], [["Model 1", "B", "Std. Error", "Beta", "t", "Sig.", "Tolerance", "VIF"], ...g.coef.map((c, i) => [i ? R.ivs[i - 1].name : "(Constant)", f3(c.B), f3(c.se), c.beta === null ? "" : f3(c.beta), f3(c.t), sig3(c.sig), i ? f3(c.tol) : "", i ? c.vif.toFixed(3) : ""])], { left: [0] }));
+    const sigs = R.ivs.map((v, k) => ({ v, c: g.coef[k + 1] })), best = sigs.reduce((m, x) => Math.abs(x.c.beta) > Math.abs(m.c.beta) ? x : m);
+    body.push(P(`${R.ivs.map(v => v.name).join(" and ")} together explain ${(g.R2 * 100).toFixed(1)}% of the variation in ${R.dv.name.toLowerCase()} (R² = ${f3(g.R2)}; F(${g.k}, ${g.dfr}) = ${g.F.toFixed(2)}, p ${p3(g.Fsig)}). ${sigs.filter(x => x.c.sig < 0.05).length === sigs.length ? "All predictors are significant." : sigs.filter(x => x.c.sig < 0.05).map(x => x.v.name).join(", ") + " " + (sigs.filter(x => x.c.sig < 0.05).length === 1 ? "is" : "are") + " significant."} ${R.ivs.length > 1 ? `${best.v.name} has the largest effect (β = ${f3(best.c.beta)}). ` : ""}${R.ivs.length > 1 ? `The highest VIF is ${Math.max(...g.coef.slice(1).map(c => c.vif)).toFixed(2)} (${Math.max(...g.coef.slice(1).map(c => c.vif)) < 5 ? "below 5, so no multicollinearity" : "5 or above: predictors overlap"}), and ` : ""}Durbin-Watson = ${g.dw.toFixed(2)}${g.dw > 1.5 && g.dw < 2.5 ? " (close to 2, independent errors)" : ""}.`, { before: 60 })); }
+  if (R.groups.length) { body.push(H1("9. Differences between groups"), P(`Each comparison uses ${R.target.name.toLowerCase()} as the outcome.`));
+    R.groups.forEach(G => { body.push(TT(`Group Statistics — by ${G.name}`), T([3000, 1500, 1500, 1500, 1500], [[G.name, "N", "Mean", "Std. Deviation", "Std. Error"], ...G.gs.map(x => [x.g, x.n, f3(x.mean), f3(x.sd), f3(x.sd / Math.sqrt(x.n))])], { left: [0] }));
+      if (G.type === "t") { const eq = G.t.lev.sig > 0.05, u = eq ? G.t.pooled : G.t.welch;
+        body.push(TT("Independent Samples Test"), T([2500, 1100, 1100, 1100, 1000, 1200, 1100], [["", "Levene's F", "Levene's Sig.", "t", "df", "Sig. (2-tailed)", "Mean Difference"], [eq ? "Equal variances assumed" : "Equal variances not assumed", f3(G.t.lev.F), sig3(G.t.lev.sig), f3(u.t), eq ? u.df : u.df.toFixed(2), sig3(u.sig), f3(G.t.md)]], { left: [0] }),
+          P(`${u.sig < 0.05 ? "There is a significant" : "There is no significant"} difference between ${G.gs[0].g} and ${G.gs[1].g} (t = ${f2(u.t)}, p ${p3(u.sig)}).`, { before: 60 })); }
+      else { const a = G.a; body.push(TT("ANOVA"), T([2200, 1500, 800, 1500, 1500, 1500], [["", "Sum of Squares", "df", "Mean Square", "F", "Sig."], ["Between Groups", a.ssb.toFixed(3), a.dfb, a.msb.toFixed(3), a.F.toFixed(3), sig3(a.sig)], ["Within Groups", a.ssw.toFixed(3), a.dfw, a.msw.toFixed(3), "", ""], ["Total", (a.ssb + a.ssw).toFixed(3), a.dfb + a.dfw, "", "", ""]], { left: [0] }),
+          P(`${a.sig < 0.05 ? "The groups differ significantly" : "The groups do not differ significantly"} (F(${a.dfb}, ${a.dfw}) = ${f2(a.F)}, p ${p3(a.sig)}).`, { before: 60 })); } }); }
+  body.push(H1("10. Summary of hypotheses"), T([900, 5300, 1400, 1400], [["No.", "Hypothesis", "Test", "Result"], ...R.hyp.map(h => [h.no, h.text, h.test, h.ok ? "Supported" : "Not supported"])], { left: [1] }),
+    H1("11. Pilot test conclusions and changes for the main study"),
+    P(`${R.allRel ? `The questionnaire's overall Cronbach's alpha is ${f3(R.allRel.alpha)} (${verdict(R.allRel.alpha)}). ` : ""}${R.kb ? `KMO is ${f3(R.kb.kmo)}. ` : ""}${R.reg ? `The independent variables explain ${(R.reg.R2 * 100).toFixed(1)}% of ${R.dv.name.toLowerCase()}. ` : ""}Recommended changes before the main survey:`));
+  R.rec.forEach(t => body.push(new Paragraph({ numbering: { reference: "num", level: 0 }, spacing: { after: 80 }, children: [new TextRun(t)] })));
+  body.push(P("References: Fornell, C. & Larcker, D. F. (1981). Journal of Marketing Research, 18(1), 39–50. George, D. & Mallery, P. (2010). SPSS for Windows Step by Step. Pearson. Henseler, J., Ringle, C. M. & Sarstedt, M. (2015). Journal of the Academy of Marketing Science, 43(1), 115–135. Kaiser, H. F. (1974). Psychometrika, 39(1), 31–36. Nunnally, J. C. (1978). Psychometric Theory (2nd ed.). McGraw-Hill.", { size: 17, before: 160 }),
+    P("Generated by StatLab · Created by Nitish Tyagi · Powered by NT Pharma Tech", { size: 16, color: "808080", before: 120 }));
+  const doc = new Document({ numbering: { config: [{ reference: "num", levels: [{ level: 0, format: LevelFormat.DECIMAL, text: "%1.", alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 500, hanging: 360 } } } }] }] },
+    styles: { default: { document: { run: { font: "Arial", size: 21 } } }, paragraphStyles: [
+      { id: "Heading1", name: "Heading 1", basedOn: "Normal", next: "Normal", quickFormat: true, run: { font: "Arial", size: 26, bold: true, color: "1F3864" }, paragraph: { spacing: { before: 280, after: 100 }, keepNext: true, outlineLevel: 0 } },
+      { id: "Heading2", name: "Heading 2", basedOn: "Normal", next: "Normal", quickFormat: true, run: { font: "Arial", size: 22, bold: true, color: "1F3864" }, paragraph: { spacing: { before: 180, after: 80 }, keepNext: true, outlineLevel: 1 } }] },
+    sections: [{ properties: { page: { margin: { top: 1300, bottom: 1300, left: 1440, right: 1440 } } }, footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "Pilot Study Report · StatLab · Page ", size: 16 }), new TextRun({ children: [PageNumber.CURRENT], size: 16 })] })] }) }, children: body }] });
+  return await Packer.toBlob(doc);
+}
+
+/* StatLab · PowerPoint and Excel exports */
+async function buildPptx(R) {
+  const X = { plum: "2B1540", mag: "C13584", org: "F77737", vio: "5B51D8", grey: "8A8494", tint: "F6EEF4", grid: "E6DDE4", green: "2E9E6B", red: "D93B3B", ink: "1E1B24", white: "FFFFFF" };
+  const pres = new PptxGenJS(); pres.layout = "LAYOUT_WIDE"; pres.title = R.title; pres.theme = { headFontFace: "Cambria", bodyFontFace: "Calibri" };
+  const foot = (R.title.length > 70 ? R.title.slice(0, 68) + "…" : R.title) + " · Pilot study · StatLab";
+  pres.defineSlideMaster({ title: "CONTENT", background: { color: X.white }, slideNumber: { x: 12.3, y: 6.95, w: 0.6, h: 0.3, fontSize: 10, color: X.grey },
+    objects: [{ text: { text: foot, options: { x: 0.6, y: 6.95, w: 10, h: 0.3, fontSize: 10, color: X.grey, margin: 0, fontFace: "Calibri" } } }] });
+  pres.defineSlideMaster({ title: "DARK", background: { color: X.plum } });
+  const ax = { catAxisLabelColor: "5A5462", valAxisLabelColor: "5A5462", catAxisLabelFontFace: "Calibri", valAxisLabelFontFace: "Calibri", dataLabelFontFace: "Calibri", titleFontFace: "Calibri", legendFontFace: "Calibri", catAxisLabelFontSize: 12, valAxisLabelFontSize: 11, dataLabelFontSize: 12, dataLabelColor: X.ink, valGridLine: { color: X.grid, size: 0.75 }, catGridLine: { style: "none" }, titleFontSize: 14, titleColor: X.plum };
+  const tb = (s, t, o) => s.addText(t, Object.assign({ isTextBox: true, fontSize: 16, color: X.ink, valign: "top", margin: 0, fontFace: "Calibri" }, o));
+  const title = (s, t, dark) => tb(s, t, { x: 0.6, y: 0.4, w: 12.1, h: 0.9, fontSize: t.length > 55 ? 26 : 32, bold: true, color: dark ? X.white : X.plum, fontFace: "Cambria", valign: "middle", align: "center" });
+  const slide = t => { const s = pres.addSlide({ masterName: "CONTENT" }); title(s, t); return s; };
+  const card = (s, x, y, w, h, big, label, col, bs = 44) => { s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w, h, rectRadius: 0.12, fill: { color: X.tint }, line: { color: X.tint } });
+    tb(s, big, { x: x + 0.3, y: y + 0.25, w: w - 0.6, h: h * 0.48, fontSize: bs, bold: true, color: col, fontFace: "Cambria", valign: "bottom" });
+    tb(s, label, { x: x + 0.3, y: y + h * 0.55 + 0.15, w: w - 0.6, h: h * 0.4 - 0.25, fontSize: 14 }); };
+  const table = (s, rows, o) => s.addTable(rows.map((r, i) => r.map((t, j) => ({ text: String(t), options: { bold: i === 0, color: i === 0 ? X.white : X.ink, fill: { color: i === 0 ? X.plum : (i % 2 ? X.white : X.tint) } } }))), Object.assign({ fontSize: 14, border: { type: "solid", pt: 0.5, color: X.grid }, fontFace: "Calibri", valign: "middle" }, o));
+  const cut = (t, n) => t.length > n ? t.slice(0, n - 1) + "…" : t;
+
+  // 1 title
+  let s = pres.addSlide({ masterName: "DARK" });
+  tb(s, R.title, { x: 0.8, y: 1.8, w: 9.6, h: 2.3, fontSize: 38, bold: true, color: X.white, fontFace: "Cambria", valign: "bottom" });
+  tb(s, [{ text: "Pilot study report" + (R.place ? " · " + R.place : ""), options: { breakLine: true } }, { text: `${R.log[0][1]} responses received · ${R.n} valid after cleaning` }], { x: 0.8, y: 4.3, w: 9.6, h: 1.2, fontSize: 18, color: X.tint });
+  s.addShape(pres.shapes.OVAL, { x: 10.9, y: 0.6, w: 1.6, h: 1.6, fill: { color: X.mag }, line: { color: X.mag } });
+  s.addShape(pres.shapes.OVAL, { x: 11.9, y: 1.5, w: 0.9, h: 0.9, fill: { color: X.org }, line: { color: X.org } });
+  // 2 glance
+  s = slide("Pilot results at a glance");
+  const cards = [[String(R.n), `valid responses (of ${R.log[0][1]})`, X.mag]];
+  if (R.allRel) cards.push([f3(R.allRel.alpha), `Cronbach's alpha, all ${R.allRel.k} items (${verdict(R.allRel.alpha)})`, X.vio]);
+  if (R.kb) cards.push([f3(R.kb.kmo), "KMO: suitability for factor analysis", X.org]);
+  if (R.reg) cards.push([(R.reg.R2 * 100).toFixed(1) + "%", `of ${R.dv.name.toLowerCase()} explained (R²)`, X.green]);
+  const cw = (12.1 - 0.3 * (cards.length - 1)) / cards.length; cards.forEach((c, i) => card(s, 0.6 + i * (cw + 0.3), 1.6, cw, 2.6, c[0], c[1], c[2]));
+  tb(s, "Purpose of the pilot: test whether each scale is reliable and valid, and whether the planned analysis works, before the main survey.", { x: 0.6, y: 4.6, w: 12.1, h: 1, fontSize: 18 });
+  // 3 cleaning
+  s = slide(`Cleaning left ${R.n} valid responses`);
+  s.addChart(pres.charts.BAR, [{ name: "Responses", labels: R.log.map(r => cut(r[0].replace("Removed: ", ""), 28)), values: R.log.map(r => r[1]) }], Object.assign({}, ax, { x: 0.6, y: 1.5, w: 12.1, h: 5.1, barDir: "bar", chartColors: R.log.map((r, i) => i === 0 ? X.plum : i === R.log.length - 1 ? X.green : X.red), showValue: true, dataLabelPosition: "outEnd", showLegend: false, valAxisHidden: true, valGridLine: { style: "none" }, catAxisOrientation: "maxMin", catAxisLabelFontSize: 13 }));
+  // 4 model
+  if (R.reg) { s = slide("Research model");
+    const n = R.ivs.length, bh = Math.min(1.4, 4.6 / n - 0.25);
+    R.ivs.forEach((v, i) => { const y = 1.6 + i * (4.8 / n) + (4.8 / n - bh) / 2, c = R.reg.coef[i + 1];
+      s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 0.8, y, w: 4, h: bh, rectRadius: 0.15, fill: { color: [X.mag, X.vio, X.org, X.green][i % 4] }, line: { color: X.white } });
+      tb(s, [{ text: cut(v.name, 40) + " (IV)", options: { bold: true, fontSize: 17, breakLine: true } }, { text: v.items.length + " items", options: { fontSize: 13 } }], { x: 1, y, w: 3.6, h: bh, color: X.white, valign: "middle", align: "center" });
+      const yc = y + bh / 2; s.addShape(pres.shapes.LINE, { x: 4.8, y: Math.min(yc, 4), w: 3.7, h: Math.max(0.01, Math.abs(4 - yc)), flipV: yc > 4, line: { color: X.grey, width: 2.5, endArrowType: "triangle" } });
+      tb(s, `β = ${f3(c.beta)}${c.sig < 0.05 ? " *" : ""}`, { x: 5.4, y: (y + bh / 2 + 4) / 2 - 0.45, w: 2.6, h: 0.4, fontSize: 15, bold: true, color: X.plum, align: "center" }); });
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 8.5, y: 3.2, w: 4, h: 1.6, rectRadius: 0.15, fill: { color: X.plum }, line: { color: X.plum } });
+    tb(s, [{ text: cut(R.dv.name, 40) + " (DV)", options: { bold: true, fontSize: 18, breakLine: true } }, { text: R.dv.items.length + " items", options: { fontSize: 13 } }], { x: 8.7, y: 3.2, w: 3.6, h: 1.6, color: X.white, valign: "middle", align: "center" });
+    tb(s, "* significant at p < .05", { x: 8.5, y: 5.0, w: 4, h: 0.4, fontSize: 12, color: X.grey }); }
+  // 5 sample
+  const fq = R.freq.filter(f => f.rows.length >= 2 && f.rows.length <= 6).slice(0, 3);
+  if (fq.length) { s = slide("Who answered");
+    const w = (12.1 - 0.3 * (fq.length - 1)) / fq.length;
+    fq.forEach((f, i) => s.addChart(pres.charts.BAR, [{ name: "Respondents", labels: f.rows.map(r => cut(r[0], 18)), values: f.rows.map(r => r[1]) }], Object.assign({}, ax, { x: 0.6 + i * (w + 0.3), y: 1.5, w, h: 5.1, barDir: "bar", chartColors: [[X.mag, X.vio, X.org][i]], showValue: true, dataLabelPosition: "outEnd", showTitle: true, title: cut(f.name, 40), showLegend: false, valAxisHidden: true, valGridLine: { style: "none" }, catAxisOrientation: "maxMin" }))); }
+  // 6 per-section alpha
+  R.secRel.forEach((sec, si) => { const q = sec.rel, it = q.itemTotal, col = [X.mag, X.vio, X.org, X.green][si % 4];
+    s = slide(`${cut(sec.name, 40)}: Cronbach's alpha = ${f3(q.alpha)}`);
+    s.addChart(pres.charts.BAR, [{ name: "Corrected item-total correlation", labels: it.map(x => x.code), values: it.map(x => +x.citc.toFixed(3)) }], Object.assign({}, ax, { x: 0.6, y: 1.5, w: 7.6, h: 5.1, barDir: "col", chartColors: it.map(x => x.citc < 0.3 ? X.red : col), showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.00", showLegend: false, valAxisMinVal: 0, valAxisMaxVal: 1, valAxisMajorUnit: 0.2, valAxisLabelFormatCode: "0.0", showTitle: true, title: "Corrected item-total correlation (should be above .30)" }));
+    table(s, [["Statistic", "Value"], ["Cronbach's alpha", f3(q.alpha)], ["Based on standardized items", f3(q.alphaStd)], ["N of items", q.k], ["N of cases", q.n], ["Scale mean (SD)", `${f2(q.scale.mean)} (${f2(q.scale.sd)})`]], { x: 8.6, y: 1.6, w: 4.1, colW: [2.6, 1.5], rowH: 0.42 });
+    const weak = it.filter(x => x.citc < 0.3);
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 8.6, y: 4.5, w: 4.1, h: 1.6, rectRadius: 0.12, fill: { color: X.tint }, line: { color: X.tint } });
+    tb(s, weak.length ? `${verdict(q.alpha)[0].toUpperCase() + verdict(q.alpha).slice(1)} reliability. ${weak.map(x => x.code).join(", ")} ${weak.length > 1 ? "are" : "is"} weak (below .30).` : `${verdict(q.alpha)[0].toUpperCase() + verdict(q.alpha).slice(1)} reliability. All ${q.k} items fit well.`, { x: 8.85, y: 4.7, w: 3.6, h: 1.2, fontSize: 15 }); });
+  // 7 validity
+  s = slide("Validity checks");
+  const vc = [];
+  if (R.kb) vc.push(["KMO and Bartlett", f3(R.kb.kmo), `Bartlett's χ² = ${R.kb.chi.toFixed(1)}, df = ${R.kb.df}, p ${R.kb.sig < 0.001 ? "< .001" : "= " + f3(R.kb.sig)}.`, R.kb.kmo >= 0.7 ? X.green : X.org]);
+  if (R.pc) vc.push(["Factor analysis", R.pc.tve[R.pc.k - 1].cum.toFixed(1) + "%", `${R.pc.k} components with eigenvalue > 1 explain this share of variance.`, X.vio]);
+  const crs = R.cr.map(x => x.CR), aves = R.cr.map(x => x.AVE);
+  vc.push(["Composite reliability", f3(Math.min(...crs)) + (crs.length > 1 ? "–" + f3(Math.max(...crs)) : ""), `AVE ${f3(Math.min(...aves))}${aves.length > 1 ? "–" + f3(Math.max(...aves)) : ""} (${aves.every(a => a >= 0.5) ? "above .50" : "below .50 for some; accepted if CR > .60"}).`, X.org]);
+  if (R.ht.length) { const mx = R.ht.reduce((m, x) => x.v > m.v ? x : m); vc.push(["HTMT (highest pair)", f3(mx.v), `${mx.a.name} – ${mx.b.name}: ${mx.v < 0.85 ? "distinct" : mx.v < 0.9 ? "distinct (lenient)" : "overlap; reword items"}.`, mx.v < 0.9 ? X.green : X.red]); }
+  const vw = (12.1 - 0.3 * (vc.length - 1)) / vc.length;
+  vc.forEach((c, i) => { const x = 0.6 + i * (vw + 0.3); s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y: 1.6, w: vw, h: 4.7, rectRadius: 0.12, fill: { color: X.tint }, line: { color: X.tint } });
+    tb(s, c[0], { x: x + 0.25, y: 1.85, w: vw - 0.5, h: 0.5, fontSize: 15, bold: true, color: X.plum }); tb(s, c[1], { x: x + 0.25, y: 2.4, w: vw - 0.5, h: 1.1, fontSize: 32, bold: true, color: c[3], fontFace: "Cambria" }); tb(s, c[2], { x: x + 0.25, y: 3.6, w: vw - 0.5, h: 2.5, fontSize: 14 }); });
+  // 8 regression
+  if (R.reg) { const g = R.reg; s = slide(`Predictors explain ${Math.round(g.R2 * 100)}% of ${cut(R.dv.name.toLowerCase(), 30)}`);
+    s.addChart(pres.charts.BAR, [{ name: "Standardised beta", labels: R.ivs.map(v => cut(v.name, 22)), values: g.coef.slice(1).map(c => +c.beta.toFixed(3)) }], Object.assign({}, ax, { x: 0.6, y: 1.5, w: 6.6, h: 5.1, barDir: "col", chartColors: [X.mag, X.vio, X.org, X.green].slice(0, R.ivs.length), showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.000", showLegend: false, showTitle: true, title: "Effect on " + cut(R.dv.name.toLowerCase(), 30) + " (standardised β)", catAxisLabelFontSize: 13 }));
+    table(s, [["Statistic", "Value"], ["R", f3(g.R)], ["R²", f3(g.R2)], ["Adjusted R²", f3(g.adjR2)], [`F (${g.k}, ${g.dfr})`, g.F.toFixed(2) + ", p " + (g.Fsig < 0.001 ? "< .001" : "= " + f3(g.Fsig))], ["Highest VIF", Math.max(...g.coef.slice(1).map(c => c.vif)).toFixed(2)], ["Durbin-Watson", g.dw.toFixed(2)]], { x: 7.6, y: 1.6, w: 5.1, colW: [2.2, 2.9], rowH: 0.5 }); }
+  // 9 groups
+  R.groups.forEach(G => { const sigv = G.type === "t" ? (G.t.lev.sig > 0.05 ? G.t.pooled.sig : G.t.welch.sig) : G.a.sig;
+    s = slide(`${cut(R.target.name, 30)} by ${cut(G.name.replace(/[?:]/g, "").toLowerCase(), 30)}`);
+    s.addChart(pres.charts.BAR, [{ name: "Mean", labels: G.gs.map(x => cut(x.g, 18)), values: G.gs.map(x => +x.mean.toFixed(2)) }], Object.assign({}, ax, { x: 0.6, y: 1.5, w: 7.6, h: 5.1, barDir: "col", chartColors: [X.org], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.00", showLegend: false, valAxisMinVal: 1, valAxisMaxVal: 5, valAxisMajorUnit: 1, showTitle: true, title: "Mean score (1–5)" }));
+    card(s, 8.6, 1.6, 4.1, 2.4, G.type === "t" ? "t = " + f2(G.type === "t" && G.t.lev.sig > 0.05 ? G.t.pooled.t : G.t.welch.t) : "F = " + f2(G.a.F), `${G.type === "t" ? "Independent-samples t-test" : "One-way ANOVA"}, p ${sigv < 0.001 ? "< .001" : "= " + f3(sigv)}`, X.vio, 36);
+    tb(s, sigv < 0.05 ? "The groups differ significantly." : "No significant difference between the groups.", { x: 8.6, y: 4.3, w: 4.1, h: 1.2, fontSize: 17, bold: true, color: sigv < 0.05 ? X.green : X.plum }); });
+  // 10 hypotheses
+  if (R.hyp.length) { s = slide("Hypothesis results");
+    s.addTable([["No.", "Hypothesis", "Test", "Result"].map(t => ({ text: t, options: { bold: true, color: X.white, fill: { color: X.plum } } })), ...R.hyp.map((h, i) => [h.no, h.text, h.test, h.ok ? "Supported" : "Not supported"].map((t, j) => ({ text: t, options: { fill: { color: i % 2 ? X.tint : X.white }, bold: j === 3, color: j === 3 ? (h.ok ? X.green : X.red) : X.ink } })))],
+      { x: 0.6, y: 1.6, w: 12.1, colW: [1, 7.3, 1.8, 2], fontSize: 15, rowH: 0.6, border: { type: "solid", pt: 0.5, color: X.grid }, fontFace: "Calibri", valign: "middle" }); }
+  // 11 next steps
+  s = pres.addSlide({ masterName: "DARK" }); title(s, "Changes before the main survey", true);
+  const steps = R.rec.slice(0, 5);
+  steps.forEach((t, i) => { const y = 1.6 + i * 1.0; s.addShape(pres.shapes.OVAL, { x: 0.8, y, w: 0.7, h: 0.7, fill: { color: i % 2 ? X.org : X.mag }, line: { color: X.plum } });
+    tb(s, String(i + 1), { x: 0.8, y, w: 0.7, h: 0.7, fontSize: 20, bold: true, color: X.white, align: "center", valign: "middle" });
+    tb(s, cut(t, 120), { x: 1.8, y: y - 0.05, w: 10.8, h: 0.8, fontSize: t.length > 90 ? 15 : 17, color: X.white, valign: "middle" }); });
+  return await pres.write({ outputType: "blob" });
+}
+
+function buildXlsx(R) {
+  const codes = R.L.map(c => c.code), cats = R.cats, wb = XLSX.utils.book_new();
+  const lab = [["RespID", ...cats.map(c => c.header), ...codes], ...R.D.map(r => [r.id, ...cats.map(c => r.cat[c.j]), ...codes.map(k => r.lik[k])])];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(lab), "Cleaned data (labels)");
+  const maps = cats.map(c => { const vals = [...new Set(R.D.map(r => r.cat[c.j]).filter(Boolean))].sort(); return Object.fromEntries(vals.map((v, i) => [v, i + 1])); });
+  const vnames = R.vars.map(v => v.name + " (score)");
+  const cod = [["RespID", ...cats.map(c => c.header), ...codes, ...vnames], ...R.D.map((r, k) => [r.id, ...cats.map((c, i) => maps[i][r.cat[c.j]] ?? ""), ...codes.map(x => r.lik[x]), ...R.vars.map(v => +R.score[v.i][k].toFixed(3))])];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(cod), "Coded for SPSS");
+  const vl = [["Variable", "Code", "Label"]]; cats.forEach((c, i) => Object.entries(maps[i]).forEach(([l, n]) => vl.push([c.header, n, l]))); LIK_LABELS.forEach((l, i) => vl.push(["All rating items", i + 1, l]));
+  vl.push([]); R.vars.forEach(v => vl.push([v.name + " (score)", "", "Mean of " + v.items.map(c => c.code).join(", ")]));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(vl), "Value labels");
+  const items = [["Code", "Section", "Variable", "Statement"], ...R.L.map(c => [c.code, S.sections[c.section].name, (R.vars.find(v => v.items.includes(c)) || {}).name || "not used", c.text])];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(items), "Codebook");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Step", "N"], ...R.log, [], ["No respondent's answers were changed. Email addresses are not included."]]), "Cleaning log");
+  const rm = [["RespID", "Reason", ...codes], ...R.recs.filter(r => R.why[r.id]).map(r => [r.id, R.why[r.id], ...codes.map(k => r.lik[k])])];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rm), "Removed responses");
+  return new Blob([XLSX.write(wb, { bookType: "xlsx", type: "array" })], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+
+</script>
+</body>
+</html>
